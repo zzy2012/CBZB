@@ -21,20 +21,20 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>尝试为参与方建造首个可用建筑类型。</summary>
-        internal bool TryBuildFirstType(PlayerStateEntity player, int buildingId)
+        internal bool TryBuildFirstType(PlayerState player, int buildingId)
         {
-            MapNodeEntity spot = Sim.Nodes.FirstOrDefault(node => node.Kind == NodeKind.BuildSpot &&
+            MapNode spot = Sim.Map.Nodes.FirstOrDefault(node => node.Kind == NodeKind.BuildSpot &&
                                                         node.Building == null &&
-                                                        TakeoverScene.IsLocControlled(player, node.Loc));
+                                                        Sim.Map.IsLocControlled(player, node.Loc));
             return spot != null && TryBuild(player, spot, buildingId, out _);
         }
 
         /// <summary>检查单位招募条件并返回失败原因。</summary>
-        internal bool CanBuy(PlayerStateEntity player, GameConfig.takeover.Unit def, MapNodeEntity at, out string reason)
+        internal bool CanBuy(PlayerState player, GameConfig.takeover.Unit def, MapNode at, out string reason)
         {
             reason = null;
             if (player == null || def == null || at?.Building == null) { reason = "无效招募目标"; return false; }
-            if (!TakeoverScene.IsKeyBuilding(at.Building)) { reason = "附属建筑不能招募"; return false; }
+            if (!MapManager.IsKeyBuilding(at.Building)) { reason = "附属建筑不能招募"; return false; }
             if (at.Building.Owner != player.Faction || !at.Building.IsActive) { reason = "不是己方可用建筑"; return false; }
             if (!AllowedAt(player, at.Building, def)) { reason = "该建筑不能生产此兵种"; return false; }
             if (player.Gold < UnitCost(player, def)) { reason = "金币不足"; return false; }
@@ -51,7 +51,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>判断当前建筑是否允许招募指定单位。</summary>
-        internal static bool AllowedAt(PlayerStateEntity player, BuildingState building, GameConfig.takeover.Unit def)
+        internal static bool AllowedAt(PlayerState player, BuildingState building, GameConfig.takeover.Unit def)
         {
             if (building == null || def == null) return false;
             var buildingDef = Cfg.BuildingById(building.Kind);
@@ -63,7 +63,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>扣除招募资源并创建指定单位部队。</summary>
-        internal SquadEntity BuyUnit(PlayerStateEntity player, GameConfig.takeover.Unit def, MapNodeEntity at, out string reason)
+        internal SquadEntity BuyUnit(PlayerState player, GameConfig.takeover.Unit def, MapNode at, out string reason)
         {
             if (!CanBuy(player, def, at, out reason)) return null;
             player.Gold -= UnitCost(player, def);
@@ -73,15 +73,15 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>计算考虑折扣修正后的单位招募费用。</summary>
-        internal static int UnitCost(PlayerStateEntity player, GameConfig.takeover.Unit def)
+        internal static int UnitCost(PlayerState player, GameConfig.takeover.Unit def)
         {
             float multiplier = OriginalRules.UsesUndeadRecruitDiscount(def) ? player.ModMul(28) : 1f;
             return Mathf.RoundToInt(def.Cost * multiplier);
         }
 
         /// <summary>按单位定义在指定节点创建部队和士兵。</summary>
-        internal SquadEntity SpawnSquad(PlayerStateEntity owner, GameConfig.takeover.Unit def, Vector2 position,
-            MapNodeEntity home, int initialXp, bool checkSupply)
+        internal SquadEntity SpawnSquad(PlayerState owner, GameConfig.takeover.Unit def, Vector2 position,
+            MapNode home, int initialXp, bool checkSupply)
         {
             if (checkSupply && owner.FreeSupply < def.Upkeep) return null;
             AbilityMask abilities = OriginalRules.ParseAbilities(def.Abilities);
@@ -138,7 +138,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>计算单位当前等级下的生命值。</summary>
-        internal static float UnitHp(PlayerStateEntity player, GameConfig.takeover.Unit def)
+        internal static float UnitHp(PlayerState player, GameConfig.takeover.Unit def)
         {
             float multiplier = 1f;
             if (def.UnitType == (int)UnitKind.Infantry) multiplier *= player.ModMul(16);
@@ -169,11 +169,11 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>检查条件并尝试升级节点上的建筑。</summary>
-        internal bool TryUpgrade(PlayerStateEntity player, MapNodeEntity at)
+        internal bool TryUpgrade(PlayerState player, MapNode at)
         {
             if (at?.Building == null || at.Building.Owner != player.Faction || at.Building.Level >= BuildingState.MaxLevel)
                 return false;
-            if (!TakeoverScene.IsKeyBuilding(at.Building)) return false;
+            if (!MapManager.IsKeyBuilding(at.Building)) return false;
             var def = Cfg.BuildingById(at.Building.Kind);
             if (def == null) return false;
             int cost = at.Building.Level == 0 ? def.UpgradeCost1 : def.UpgradeCost2;
@@ -186,7 +186,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>检查建筑能否由参与方建造在指定节点。</summary>
-        internal bool CanPlace(PlayerStateEntity player, MapNodeEntity spot, int buildingId, out string reason)
+        internal bool CanPlace(PlayerState player, MapNode spot, int buildingId, out string reason)
         {
             reason = null;
             var def = Cfg.BuildingById(buildingId);
@@ -200,7 +200,7 @@ namespace GameLogic.Takeover
                 reason = "该建筑尚未解锁";
                 return false;
             }
-            if (!TakeoverScene.IsLocControlled(player, spot.Loc))
+            if (!Sim.Map.IsLocControlled(player, spot.Loc))
             {
                 reason = "不在己方控制范围";
                 return false;
@@ -215,7 +215,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>扣除资源并在指定节点建造建筑。</summary>
-        internal bool TryBuild(PlayerStateEntity player, MapNodeEntity spot, int buildingId, out string reason)
+        internal bool TryBuild(PlayerState player, MapNode spot, int buildingId, out string reason)
         {
             if (!CanPlace(player, spot, buildingId, out reason)) return false;
             var def = Cfg.BuildingById(buildingId);

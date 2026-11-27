@@ -10,9 +10,9 @@ namespace GameLogic.Takeover
         internal TakeoverScenarioInitializer(TakeoverScene sim) : base(sim) { }
 
         /// <summary>创建人类和电脑参与方并应用开场修正项。</summary>
-        internal PlayerStateEntity InitializePlayers(Faction humanFaction, Faction enemyFaction, int[] humanMods)
+        internal PlayerState InitializePlayers(Faction humanFaction, Faction enemyFaction, int[] humanMods)
         {
-            var human = new PlayerStateEntity
+            var human = new PlayerState
             {
                 Id = 0,
                 Name = "Player",
@@ -21,7 +21,6 @@ namespace GameLogic.Takeover
                 AiEnabled = false,
             };
             Sim.Players.Add(human);
-            Sim.AddEntity(BattleEntityType.Player, human);
             ApplyModifiers(human, humanMods);
             OriginalRules.ApplyBaselineEdicts(human);
 
@@ -39,7 +38,7 @@ namespace GameLogic.Takeover
             }
             foreach (EnemyPlayerSetup setup in setups)
             {
-                var player = new PlayerStateEntity
+                var player = new PlayerState
                 {
                     Id = Sim.Players.Count,
                     Name = setup.Faction + " AI " + Sim.Players.Count,
@@ -55,7 +54,6 @@ namespace GameLogic.Takeover
                 }
                 player.UltimateMax = 200f * player.ModMul(12);
                 Sim.Players.Add(player);
-                Sim.AddEntity(BattleEntityType.Player, player);
             }
 
             human.UltimateMax = 200f * human.ModMul(12);
@@ -69,13 +67,13 @@ namespace GameLogic.Takeover
                 Cfg.TbLevel.DataList.FirstOrDefault(value => value.AssetId == Sim.LevelAssetId);
             Sim.Human.Gold = (level?.StartGold ?? OriginalRules.PlayerStartGold) + Sim.Human.Mods[8];
             Sim.Human.Mana = level?.StartMana ?? OriginalRules.PlayerStartMana;
-            Sim.MapSystem.RefreshOwnership();
+            Sim.Map.RefreshOwnership();
             InitializeScenario();
-            Sim.MapSystem.RefreshOwnership();
+            Sim.Map.RefreshOwnership();
         }
 
         /// <summary>将初始修正项应用到指定参与方。</summary>
-        private static void ApplyModifiers(PlayerStateEntity player, int[] modifiers)
+        private static void ApplyModifiers(PlayerState player, int[] modifiers)
         {
             if (player == null || modifiers == null) return;
             for (int i = 0; i < player.Mods.Length && i < modifiers.Length; i++)
@@ -94,13 +92,13 @@ namespace GameLogic.Takeover
         /// <summary>初始化第一关的开场状态和初始部队。</summary>
         private void InitializeLevelOne()
         {
-            PlayerStateEntity empire = Sim.PlayerOf(Faction.Empire);
+            PlayerState empire = Sim.PlayerOf(Faction.Empire);
             if (empire == null) return;
             GameConfig.takeover.Unit undeadWarrior =
                 Sim.EconomySystem.FindUnit(Faction.Empire, UnitKind.Infantry, 1);
             if (undeadWarrior == null) return;
             empire.Gold = undeadWarrior.Cost * 2f;
-            foreach (MapNodeEntity node in empire.OwnedNodes.Where(value => value.Building != null))
+            foreach (MapNode node in empire.OwnedNodes.Where(value => value.Building != null))
             {
                 Sim.EconomySystem.SpawnSquad(empire, undeadWarrior, node.Pos, node, 0, false);
                 empire.Gold -= undeadWarrior.Cost;
@@ -111,7 +109,7 @@ namespace GameLogic.Takeover
         private void InitializeLevelTwo()
         {
             Sim.Human.Gold += 300f;
-            PlayerStateEntity khaganate = Sim.PlayerOf(Faction.Khaganate);
+            PlayerState khaganate = Sim.PlayerOf(Faction.Khaganate);
             if (khaganate == null) return;
 
             GameConfig.takeover.Building farm =
@@ -134,7 +132,7 @@ namespace GameLogic.Takeover
             int mineCost = mine.BuildCost;
             khaganate.Gold = warrior.Cost * 3f + (hunter?.Cost ?? 0) + villageCost + mineCost;
             Sim.EconomySystem.TryBuildFirstType(khaganate, farm.Id);
-            foreach (MapNodeEntity node in khaganate.OwnedNodes.Where(value => value.Building != null))
+            foreach (MapNode node in khaganate.OwnedNodes.Where(value => value.Building != null))
             {
                 if (node.Kind == NodeKind.MageTower)
                 {
@@ -146,7 +144,7 @@ namespace GameLogic.Takeover
                 Sim.EconomySystem.SpawnSquad(khaganate, warrior, node.Pos, node, 0, false);
                 Sim.EconomySystem.SpawnSquad(khaganate, warrior, node.Pos, node, 0, false);
                 Sim.EconomySystem.SpawnSquad(khaganate, warrior, node.Pos, node, 0, false);
-                khaganate.Gold -= warrior.Cost * 3f;
+                khaganate.Gold -= warrior.Cost * 3f;//
                 if (hunter != null)
                 {
                     Sim.EconomySystem.SpawnSquad(khaganate, hunter, node.Pos, node, 0, false);
@@ -159,9 +157,9 @@ namespace GameLogic.Takeover
         /// <summary>在当前场景创建食人魔部队。</summary>
         private void SpawnScenarioOgre()
         {
-            MapNodeEntity ogreNode = Sim.Nodes.FirstOrDefault(node => node.Kind == NodeKind.Ogre);
+            MapNode ogreNode = Sim.Map.Nodes.FirstOrDefault(node => node.Kind == NodeKind.Ogre);
             if (ogreNode == null) return;
-            PlayerStateEntity bandits = Sim.MapSystem.EnsurePlayer(Faction.Bandits);
+            PlayerState bandits = Sim.EnsurePlayer(Faction.Bandits);
             GameConfig.takeover.Unit ogre = Cfg.TbUnit.DataList.FirstOrDefault(unit => unit.Name == "Ogre");
             if (ogre != null)
                 Sim.EconomySystem.SpawnSquad(bandits, ogre, ogreNode.Pos, ogreNode, 0, false);

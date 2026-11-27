@@ -321,7 +321,7 @@ namespace GameLogic.Takeover
                 });
             }
 
-            foreach (PlayerStateEntity player in sim.Players)
+            foreach (PlayerState player in sim.Players)
             {
                 snapshot.Players.Add(new PlayerSnapshot
                 {
@@ -338,7 +338,7 @@ namespace GameLogic.Takeover
                 });
             }
 
-            foreach (var node in sim.Nodes.Where(n => n.Building != null))
+            foreach (var node in sim.Map.Nodes.Where(n => n.Building != null))
             {
                 snapshot.Buildings.Add(new BuildingSnapshot
                 {

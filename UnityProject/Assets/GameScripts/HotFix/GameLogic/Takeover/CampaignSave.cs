@@ -97,11 +97,11 @@ namespace GameLogic.Takeover
             if (EdictPoints < 0) EdictPoints = 0;
 
             var tiers = EdictTiers ?? new List<int>();
-            var normalized = new List<int>(TakeoverEdicts.EdictCount);
-            for (int i = 0; i < TakeoverEdicts.EdictCount; i++)
+            var normalized = new List<int>(Edicts.EdictCount);
+            for (int i = 0; i < Edicts.EdictCount; i++)
             {
                 int value = i < tiers.Count ? tiers[i] : 0;
-                normalized.Add(Mathf.Clamp(value, 0, TakeoverEdicts.MaxTier));
+                normalized.Add(Mathf.Clamp(value, 0, Edicts.MaxTier));
             }
             EdictTiers = normalized;
         }

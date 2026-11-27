@@ -33,7 +33,7 @@ namespace GameLogic.Takeover
         internal BattleAiSystem(TakeoverScene sim) : base(sim) { }
 
         /// <summary>为启用 AI 的参与方执行一次逻辑秒决策。</summary>
-        internal void TickAiSecond(PlayerStateEntity player)
+        internal void TickAiSecond(PlayerState player)
         {
             EnsureEconomy(player);
             BuyArmy(player);
@@ -49,7 +49,7 @@ namespace GameLogic.Takeover
         /// 经济建筑：补给是硬上限（农场每个只 +1 补给），所以金币够就尽量先把农场铺满，
         /// 再补法力/金币建筑。以前只在补给耗尽时造 1 个农场，无限金币也堆不出兵。
         /// </summary>
-        internal void EnsureEconomy(PlayerStateEntity player)
+        internal void EnsureEconomy(PlayerState player)
         {
             int farmCost = Cfg.SupplyBuilding.BuildCost;
             for (int i = 0; i < MaxFarmsPerTick && player.FreeSupply < SupplyComfort && player.Gold >= farmCost; i++)
@@ -67,17 +67,17 @@ namespace GameLogic.Takeover
         // ---------------- 造兵 ----------------
 
         /// <summary>能买就买，按「战斗力/价格」挑最好的兵种，优先放在离敌人最近的己方据点。</summary>
-        internal void BuyArmy(PlayerStateEntity player)
+        internal void BuyArmy(PlayerState player)
         {
             for (int purchase = 0; purchase < MaxPurchasesPerTick; purchase++)
             {
                 if (player.Gold < TakeoverScene.AiBuyThreshold) return;
 
-                MapNodeEntity bestNode = null;
+                MapNode bestNode = null;
                 GameConfig.takeover.Unit bestUnit = null;
                 float bestScore = float.NegativeInfinity;
-                foreach (MapNodeEntity node in player.OwnedNodes.Where(value =>
-                             TakeoverScene.IsKeyBuilding(value.Building) && value.Building.IsActive))
+                foreach (MapNode node in player.OwnedNodes.Where(value =>
+                             MapManager.IsKeyBuilding(value.Building) && value.Building.IsActive))
                 {
                     float frontier = FrontierBonus(node, player);
                     foreach (GameConfig.takeover.Unit unit in Cfg.TbUnit.DataList)
@@ -98,14 +98,14 @@ namespace GameLogic.Takeover
                 if (bestNode == null || bestUnit == null) return;
                 SquadEntity bought = Sim.EconomySystem.BuyUnit(player, bestUnit, bestNode, out _);
                 if (bought == null) return;
-                // 新兵先去集结地，不要一个一个往敌人堆里送
-                MapNodeEntity push = StagingNode(player, PickAttackTarget(player));
-                if (push != null) Sim.MapSystem.OrderMove(bought, push);
+                // 新兵先去集结地，不要一个一个往敌人堆里送，
+                MapNode push = StagingNode(player, PickAttackTarget(player));
+                if (push != null) Sim.Map.OrderMove(bought, push);
             }
         }
 
         /// <summary>集结地：己方据点里离目标最近的那个。</summary>
-        private MapNodeEntity StagingNode(PlayerStateEntity player, MapNodeEntity target)
+        private MapNode StagingNode(PlayerState player, MapNode target)
         {
             if (target == null) return null;
             return player.OwnedNodes
@@ -115,7 +115,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>目标据点附近守军的战力（用来判断打得过再打）。</summary>
-        internal float DefenderPower(MapNodeEntity node)
+        internal float DefenderPower(MapNode node)
         {
             if (node == null) return 0f;
             return Sim.Squads.Where(squad => !squad.IsDead && squad.HomeNode == node &&
@@ -124,7 +124,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>战斗力 / 价格，兼顾远程和血量；高 Tier 略微加权。</summary>
-        internal float UnitScore(PlayerStateEntity player, GameConfig.takeover.Unit unit)
+        internal float UnitScore(PlayerState player, GameConfig.takeover.Unit unit)
         {
             float dps = (unit.DmgMin + unit.DmgMax) * 0.5f * Mathf.Max(1, unit.UnitsCount) /
                         Mathf.Max(0.2f, unit.AttackSpeed);
@@ -135,7 +135,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>据点威胁度：附近敌军越多、附近敌方据点越近、守军越少，分越高。</summary>
-        internal float BuildingThreat(MapNodeEntity node)
+        internal float BuildingThreat(MapNode node)
         {
             if (node?.Building == null) return 0f;
             float score = Sim.Squads.Count(squad => !squad.IsDead && squad.Faction != node.Building.Owner &&
@@ -143,7 +143,7 @@ namespace GameLogic.Takeover
             int defenders = Sim.Squads.Count(squad => !squad.IsDead && squad.Faction == node.Building.Owner &&
                                                     squad.HomeNode == node &&
                                                     Vector2.Distance(squad.Pos, node.Pos) <= 60f);
-            foreach (MapNodeEntity other in Sim.Nodes.Where(value => TakeoverScene.IsKeyBuilding(value.Building) &&
+            foreach (MapNode other in Sim.Map.Nodes.Where(value => MapManager.IsKeyBuilding(value.Building) &&
                                                            value.Building.IsActive &&
                                                            value.Building.Owner != node.Building.Owner))
             {
@@ -157,11 +157,11 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>离敌方关键建筑越近的据点加成越高，兵才会往前面堆。</summary>
-        private float FrontierBonus(MapNodeEntity node, PlayerStateEntity player)
+        private float FrontierBonus(MapNode node, PlayerState player)
         {
             float best = float.MaxValue;
-            foreach (MapNodeEntity other in Sim.Nodes.Where(value =>
-                         TakeoverScene.IsKeyBuilding(value.Building) && value.Building.IsActive &&
+            foreach (MapNode other in Sim.Map.Nodes.Where(value =>
+                         MapManager.IsKeyBuilding(value.Building) && value.Building.IsActive &&
                          value.Building.Owner != player.Faction))
             {
                 best = Mathf.Min(best, Vector2.Distance(node.Pos, other.Pos));
@@ -172,12 +172,12 @@ namespace GameLogic.Takeover
         // ---------------- 升级 ----------------
 
         /// <summary>有余钱就升级前线关键建筑：等级越高血量/产出越高，也更抗打。</summary>
-        internal void UpgradeFrontline(PlayerStateEntity player)
+        internal void UpgradeFrontline(PlayerState player)
         {
-            MapNodeEntity best = null;
+            MapNode best = null;
             float bestScore = float.NegativeInfinity;
-            foreach (MapNodeEntity node in player.OwnedNodes.Where(value =>
-                         TakeoverScene.IsKeyBuilding(value.Building) && value.Building.IsActive &&
+            foreach (MapNode node in player.OwnedNodes.Where(value =>
+                         MapManager.IsKeyBuilding(value.Building) && value.Building.IsActive &&
                          value.Building.Level < BuildingState.MaxLevel))
             {
                 GameConfig.takeover.Building def = Cfg.BuildingById(node.Building.Kind);
@@ -199,10 +199,10 @@ namespace GameLogic.Takeover
         /// 集中兵力：战力够了就打敌方最薄弱的关键建筑；战力不够就先把富余守军推到前线据点集合，
         /// 同时把最近的无命令部队调回被围攻的据点。
         /// </summary>
-        internal void CommandArmy(PlayerStateEntity player)
+        internal void CommandArmy(PlayerState player)
         {
-            MapNodeEntity underAttack = player.OwnedNodes
-                .Where(value => TakeoverScene.IsKeyBuilding(value.Building) && value.Building.IsActive)
+            MapNode underAttack = player.OwnedNodes
+                .Where(value => MapManager.IsKeyBuilding(value.Building) && value.Building.IsActive)
                 .OrderByDescending(BuildingThreat)
                 .FirstOrDefault(node => BuildingThreat(node) > 40f);
 
@@ -218,12 +218,12 @@ namespace GameLogic.Takeover
                     .FirstOrDefault();
                 if (defender != null)
                 {
-                    Sim.MapSystem.OrderMove(defender, underAttack);
+                    Sim.Map.OrderMove(defender, underAttack);
                     idle.Remove(defender);
                 }
             }
 
-            int enemyKeys = Sim.Nodes.Count(node => TakeoverScene.IsKeyBuilding(node.Building) &&
+            int enemyKeys = Sim.Map.Nodes.Count(node => MapManager.IsKeyBuilding(node.Building) &&
                                                 node.Building.IsActive &&
                                                 node.Building.Owner != player.Faction);
             // 收尾阶段（敌方只剩 1-2 个关键建筑）不再留驻军、阈值也放宽，避免「围而不打」
@@ -233,14 +233,14 @@ namespace GameLogic.Takeover
                 ? idle.ToList()
                 : idle.Where(squad => !OnGarrisonDuty(squad)).ToList();
             float power = available.Sum(SquadPower);
-            MapNodeEntity target = PickAttackTarget(player);
+            MapNode target = PickAttackTarget(player);
             if (target == null) return;
 
             // 空血建筑只差走上去接收，不需要凑战力：随便派一支过去占领
             if (target.Building != null && target.Building.Hp <= 0f)
             {
                 SquadEntity receiver = available.FirstOrDefault() ?? idle.FirstOrDefault();
-                if (receiver != null) Sim.MapSystem.OrderMove(receiver, target);
+                if (receiver != null) Sim.Map.OrderMove(receiver, target);
                 return;
             }
 
@@ -264,17 +264,17 @@ namespace GameLogic.Takeover
 
             if (strongEnough && available.Count > 0)
             {
-                foreach (SquadEntity squad in available) Sim.MapSystem.OrderMove(squad, target);
+                foreach (SquadEntity squad in available) Sim.Map.OrderMove(squad, target);
                 return;
             }
 
             // 战力不足：把富余部队推到最靠近目标的己方据点集合
-            MapNodeEntity staging = player.OwnedNodes
+            MapNode staging = player.OwnedNodes
                 .Where(value => value != target)
                 .OrderBy(value => Vector2.Distance(value.Pos, target.Pos))
                 .FirstOrDefault();
             if (staging == null) return;
-            foreach (SquadEntity squad in available) Sim.MapSystem.OrderMove(squad, staging);
+            foreach (SquadEntity squad in available) Sim.Map.OrderMove(squad, staging);
         }
 
         /// <summary>
@@ -284,8 +284,8 @@ namespace GameLogic.Takeover
         /// </summary>
         private bool OnGarrisonDuty(SquadEntity squad)
         {
-            MapNodeEntity home = squad.HomeNode;
-            if (home?.Building == null || !TakeoverScene.IsKeyBuilding(home.Building)) return false;
+            MapNode home = squad.HomeNode;
+            if (home?.Building == null || !MapManager.IsKeyBuilding(home.Building)) return false;
             if (Vector2.Distance(squad.Pos, home.Pos) > 80f) return false;
             if (BuildingThreat(home) <= 40f) return false;
             return GarrisonDutyCount() <= MaxGarrisonSquads;
@@ -299,8 +299,8 @@ namespace GameLogic.Takeover
             {
                 SquadEntity squad = Sim.Squads[i];
                 if (squad.IsDead) continue;
-                MapNodeEntity home = squad.HomeNode;
-                if (home?.Building == null || !TakeoverScene.IsKeyBuilding(home.Building)) continue;
+                MapNode home = squad.HomeNode;
+                if (home?.Building == null || !MapManager.IsKeyBuilding(home.Building)) continue;
                 if (Vector2.Distance(squad.Pos, home.Pos) > 80f) continue;
                 count++;
             }
@@ -310,8 +310,8 @@ namespace GameLogic.Takeover
         /// <summary>该据点守军超过 1 支时，可以抽走多余的那支去进攻。</summary>
         private bool CanPullGarrison(SquadEntity squad)
         {
-            MapNodeEntity home = squad.HomeNode;
-            if (home?.Building == null || !TakeoverScene.IsKeyBuilding(home.Building)) return false;
+            MapNode home = squad.HomeNode;
+            if (home?.Building == null || !MapManager.IsKeyBuilding(home.Building)) return false;
             if (Vector2.Distance(squad.Pos, home.Pos) > 80f) return false;
             int defenders = Sim.Squads.Count(other => !other.IsDead && other.HomeNode == home &&
                                                    Vector2.Distance(other.Pos, home.Pos) <= 80f);
@@ -319,13 +319,13 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>挑敌方关键建筑里「距离近 + 守军少」的那个；血量为 0 的建筑优先级最高（只差走上去接收）。</summary>
-        internal MapNodeEntity PickAttackTarget(PlayerStateEntity player)
+        internal MapNode PickAttackTarget(PlayerState player)
         {
-            MapNodeEntity best = null;
+            MapNode best = null;
             float bestScore = float.NegativeInfinity;
-            MapNodeEntity from = player.OwnedNodes.FirstOrDefault();
-            foreach (MapNodeEntity node in Sim.Nodes.Where(value =>
-                         TakeoverScene.IsKeyBuilding(value.Building) &&
+            MapNode from = player.OwnedNodes.FirstOrDefault();
+            foreach (MapNode node in Sim.Map.Nodes.Where(value =>
+                         MapManager.IsKeyBuilding(value.Building) &&
                          value.Building.Owner != player.Faction))
             {
                 int defenders = Sim.Squads.Count(squad => !squad.IsDead && squad.HomeNode == node &&
@@ -337,7 +337,7 @@ namespace GameLogic.Takeover
                 // 补给吃紧时优先抢能解锁可建造点的区段（否则金币再多也造不出农场）
                 if (player.FreeSupply <= 1)
                 {
-                    score += Sim.Nodes.Count(spot => spot.Kind == NodeKind.BuildSpot &&
+                    score += Sim.Map.Nodes.Count(spot => spot.Kind == NodeKind.BuildSpot &&
                                                  spot.Building == null && spot.Loc == node.Loc) * 0.8f;
                 }
                 if (score <= bestScore) continue;
@@ -359,7 +359,7 @@ namespace GameLogic.Takeover
         // ---------------- 法术 ----------------
 
         /// <summary>按 AI 规则尝试施放可用法术。</summary>
-        internal void CastAiSpells(PlayerStateEntity player)
+        internal void CastAiSpells(PlayerState player)
         {
             if (!player.SpellsEnabled || player.SpellCooldown > 0f) return;
             foreach (GameConfig.takeover.Spell spell in Sim.SpellSystem.AvailableSpells(player)
@@ -370,7 +370,7 @@ namespace GameLogic.Takeover
                 if (cost > player.Mana) continue;
                 Vector2 position = FindAiSpellTarget(player, spell);
                 if (!HasAiSpellTarget(player, spell, position)) continue;
-                if (Sim.SpellSystem.TryCastSpell(player, spell, position, Sim.MapSystem.NearestKeyNode(position), out _))
+                if (Sim.SpellSystem.TryCastSpell(player, spell, position, Sim.Map.NearestKeyNode(position), out _))
                 {
                     player.SpellCooldown = OriginalRules.SpellRetrySeconds;
                     break;
@@ -379,7 +379,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>按法术类型寻找 AI 施法目标。</summary>
-        internal Vector2 FindAiSpellTarget(PlayerStateEntity player, GameConfig.takeover.Spell spell)
+        internal Vector2 FindAiSpellTarget(PlayerState player, GameConfig.takeover.Spell spell)
         {
             int id = OriginalRules.OriginalSpellIndex(spell.Id);
             bool beneficial = id == 1 || id == 2 || id == 6 || id == 9 || id == 10 || id == 14;
@@ -397,7 +397,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>判断指定法术当前是否存在有效目标。</summary>
-        internal bool HasAiSpellTarget(PlayerStateEntity player, GameConfig.takeover.Spell spell, Vector2 position)
+        internal bool HasAiSpellTarget(PlayerState player, GameConfig.takeover.Spell spell, Vector2 position)
         {
             int id = OriginalRules.OriginalSpellIndex(spell.Id);
             bool beneficial = id == 1 || id == 2 || id == 6 || id == 9 || id == 10 || id == 14;
@@ -408,17 +408,17 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>检查条件并尝试施放 AI 的终极技能。</summary>
-        internal void TryAiUltimate(PlayerStateEntity player)
+        internal void TryAiUltimate(PlayerState player)
         {
             if (player.Ultimate + 0.0001f < player.UltimateMax || !CanAiCastUltimate(player)) return;
             GameConfig.takeover.Spell ultimate = Sim.SpellSystem.AvailableSpells(player).FirstOrDefault(spell => spell.SpellType == 2);
             if (ultimate == null) return;
             Vector2 position = FindAiSpellTarget(player, ultimate);
-            Sim.SpellSystem.TryCastSpell(player, ultimate, position, Sim.MapSystem.NearestKeyNode(position), out _);
+            Sim.SpellSystem.TryCastSpell(player, ultimate, position, Sim.Map.NearestKeyNode(position), out _);
         }
 
         /// <summary>检查 AI 当前是否满足释放终极技能的条件。</summary>
-        internal bool CanAiCastUltimate(PlayerStateEntity player)
+        internal bool CanAiCastUltimate(PlayerState player)
         {
             int own = Sim.Squads.Count(squad => !squad.IsDead && squad.Faction == player.Faction);
             int enemies = Sim.Squads.Count(squad => !squad.IsDead && squad.Faction != player.Faction &&

@@ -7,11 +7,11 @@ namespace GameLogic.Takeover
     public sealed class BattleSquadMovementComponent : BattleComponent
     {
         /// <summary>部队所属的驻守节点。</summary>
-        public MapNodeEntity HomeNode;
+        public MapNode HomeNode;
         /// <summary>部队当前所在的地图节点。</summary>
-        public MapNodeEntity AtNode;
+        public MapNode AtNode;
         /// <summary>部队移动的目标节点。</summary>
-        public MapNodeEntity TargetNode;
+        public MapNode TargetNode;
         /// <summary>部队移动的目标位置。</summary>
         public Vector2 TargetPosition;
         /// <summary>部队编队的中心位置。</summary>

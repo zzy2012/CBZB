@@ -122,7 +122,7 @@ namespace GameLogic.Takeover
                 float applied = unit.Squad.Faction == effect.Faction ? damage * 0.5f : damage;
                 Sim.CombatSystem.ApplyDamage(unit, applied, effect.Owner?.Squads.FirstOrDefault(), true);
             }
-            foreach (MapNodeEntity node in Sim.Nodes.Where(value => value.Building != null && value.Building.Hp > 0))
+            foreach (MapNode node in Sim.Map.Nodes.Where(value => value.Building != null && value.Building.Hp > 0))
             {
                 if (Vector2.Distance(node.Pos, point) <= effect.Def.Radius)
                     Sim.CombatSystem.ApplyBuildingDamage(node.Building, damage * 0.5f, effect.Owner?.Squads.FirstOrDefault());
@@ -155,15 +155,15 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>检查条件并尝试对指定目标施放法术。</summary>
-        internal bool TryCastSpell(PlayerStateEntity player, GameConfig.takeover.Spell spell,
-            MapNodeEntity target, out string reason)
+        internal bool TryCastSpell(PlayerState player, GameConfig.takeover.Spell spell,
+            MapNode target, out string reason)
         {
             return TryCastSpell(player, spell, target?.Pos ?? Vector2.zero, target, out reason);
         }
 
         /// <summary>检查条件并尝试对指定目标施放法术。</summary>
-        internal bool TryCastSpell(PlayerStateEntity player, GameConfig.takeover.Spell spell,
-            Vector2 position, MapNodeEntity target, out string reason)
+        internal bool TryCastSpell(PlayerState player, GameConfig.takeover.Spell spell,
+            Vector2 position, MapNode target, out string reason)
         {
             reason = null;
             if (player == null || spell == null) { reason = "无效法术"; return false; }
@@ -240,7 +240,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>创建法术运行时效果并执行即时影响。</summary>
-        internal void CastSpellEffect(PlayerStateEntity player, GameConfig.takeover.Spell spell, Vector2 position, MapNodeEntity target)
+        internal void CastSpellEffect(PlayerState player, GameConfig.takeover.Spell spell, Vector2 position, MapNode target)
         {
             int originalId = OriginalRules.OriginalSpellIndex(spell.Id);
             switch (originalId)
@@ -353,19 +353,19 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>在指定位置创建法术召唤的特殊单位。</summary>
-        internal void SpawnSpecialUnit(PlayerStateEntity player, string unitName, Vector2 position)
+        internal void SpawnSpecialUnit(PlayerState player, string unitName, Vector2 position)
         {
             GameConfig.takeover.Unit def = Cfg.TbUnit.DataList.FirstOrDefault(unit =>
                 unit.Name == unitName && OriginalRules.FromConfigFaction(unit.Faction) == player.Faction);
             if (def == null && unitName == "Avatar")
                 def = Cfg.TbUnit.DataList.FirstOrDefault(unit => unit.Name == "Avatar");
             if (def == null) return;
-            MapNodeEntity node = Sim.MapSystem.NearestKeyNode(position);
+            MapNode node = Sim.Map.NearestKeyNode(position);
             Sim.EconomySystem.SpawnSquad(player, def, position, node, 0, false);
         }
 
         /// <summary>对目标部队应用 Grand Transformation 效果。</summary>
-        internal void ApplyGrandTransformation(PlayerStateEntity player)
+        internal void ApplyGrandTransformation(PlayerState player)
         {
             bool kill = true;
             foreach (CombatUnitEntity unit in Sim.Squads.Where(squad => squad.Faction != player.Faction &&
@@ -382,7 +382,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>执行 Call to the Grave 法术的单位复活效果。</summary>
-        internal void CallToTheGrave(PlayerStateEntity player)
+        internal void CallToTheGrave(PlayerState player)
         {
             List<SquadEntity> candidates = Sim.Squads.Where(squad => !squad.IsDead &&
                                                            squad.Faction != player.Faction &&
@@ -401,16 +401,16 @@ namespace GameLogic.Takeover
                 source.Owner.Squads.Remove(source);
                 Sim.Squads.Remove(source);
                 Sim.RemoveSquadEntities(source);
-                MapNodeEntity home = player.OwnedNodes.FirstOrDefault(node => node.Building != null);
+                MapNode home = player.OwnedNodes.FirstOrDefault(node => node.Building != null);
                 SquadEntity created = Sim.EconomySystem.SpawnSquad(player, undead, position, home, xp, false);
-                MapNodeEntity targetNode = Sim.MapSystem.FindNearestHostileNode(home ?? created.AtNode, player);
-                if (targetNode != null) Sim.MapSystem.OrderMove(created, targetNode.Pos, targetNode);
+                MapNode targetNode = Sim.Map.FindNearestHostileNode(home ?? created.AtNode, player);
+                if (targetNode != null) Sim.Map.OrderMove(created, targetNode.Pos, targetNode);
                 candidates.Remove(source);
             }
         }
 
         /// <summary>获取参与方当前满足解锁条件的法术。</summary>
-        internal List<GameConfig.takeover.Spell> AvailableSpells(PlayerStateEntity player)
+        internal List<GameConfig.takeover.Spell> AvailableSpells(PlayerState player)
         {
             return Cfg.TbSpell.DataList
                 .Where(spell => OriginalRules.FromConfigFaction(spell.Faction) == player.Faction)

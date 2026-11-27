@@ -14,24 +14,18 @@ namespace GameLogic.Takeover
         public const float ManaCap = 500f;
         /// <summary>AI 购买单位时使用的资源阈值。</summary>
         public const int AiBuyThreshold = OriginalRules.AiBuyThreshold;
-        /// <summary>战场地图节点集合。</summary>
-        public readonly List<MapNodeEntity> Nodes = new List<MapNodeEntity>();
-        /// <summary>按配置键索引的地图节点。</summary>
-        public readonly Dictionary<string, MapNodeEntity> NodeByKey = new Dictionary<string, MapNodeEntity>();
-        /// <summary>地图连接边的集合。</summary>
-        public readonly List<MapEdge> Edges = new List<MapEdge>();
         /// <summary>部队集合。</summary>
         public readonly List<SquadEntity> Squads = new List<SquadEntity>();
         /// <summary>战斗参与方集合。</summary>
-        public readonly List<PlayerStateEntity> Players = new List<PlayerStateEntity>();
+        public readonly List<PlayerState> Players = new List<PlayerState>();
         /// <summary>当前生效的法术效果集合。</summary>
         public readonly List<ActiveSpellEffectEntity> ActiveSpells = new List<ActiveSpellEffectEntity>();
 
         /// <summary>人类玩家参与方。</summary>
-        public readonly PlayerStateEntity Human;
+        public readonly PlayerState Human;
         /// <summary>首个非人类参与方；不存在时返回默认参与方对象。</summary>
-        public PlayerStateEntity Enemy => Players.FirstOrDefault(player => !player.IsHuman) ??
-                                    new PlayerStateEntity { Faction = Faction.Empire };
+        public PlayerState Enemy => Players.FirstOrDefault(player => !player.IsHuman) ??
+                                    new PlayerState { Faction = Faction.Empire };
         /// <summary>战斗已运行的时间，单位为秒。</summary>
         public float Time;
         /// <summary>战斗是否已经结束。</summary>
@@ -47,9 +41,9 @@ namespace GameLogic.Takeover
         internal System.Random RandomSource => _rng;
         private readonly System.Random _rng;
 
-        /// <summary>负责地图、寻路和移动逻辑的模拟系统。</summary>
-        internal BattleMapSystem MapSystem => _mapSystem;
-        private readonly BattleMapSystem _mapSystem;
+        /// <summary>负责地图数据、地图规则和寻路的管理器。</summary>
+        internal MapManager Map => _mapManager;
+        private readonly MapManager _mapManager;
 
         /// <summary>负责招募、建筑和资源规则的模拟系统。</summary>
         internal BattleEconomySystem EconomySystem => _economySystem;
@@ -98,7 +92,7 @@ namespace GameLogic.Takeover
             int[] humanMods = null, int seed = 20120920)
         {
             _rng = new System.Random(seed);
-            _mapSystem = new BattleMapSystem(this);
+            _mapManager = new MapManager(this);
             _economySystem = new BattleEconomySystem(this);
             _combatSystem = new BattleCombatSystem(this);
             _spellSystem = new BattleSpellSystem(this);
@@ -108,7 +102,7 @@ namespace GameLogic.Takeover
             LevelAssetId = levelAssetId;
             var scenarioInitializer = new TakeoverScenarioInitializer(this);
             Human = scenarioInitializer.InitializePlayers(humanFaction, enemyFaction, humanMods);
-            _mapSystem.BuildMap(levelAssetId);
+            _mapManager.BuildMap(levelAssetId);
             scenarioInitializer.Initialize();
         }
 
@@ -164,17 +158,31 @@ namespace GameLogic.Takeover
             RemoveEntity(BattleEntityType.Squad, squad);
         }
 
-        /// <summary>按标识查找地图节点，未找到时返回空。</summary>
-        public MapNodeEntity FindNode(int id) => Nodes.FirstOrDefault(node => node.Id == id);
         /// <summary>查找指定阵营的参与方，未找到时返回空。</summary>
-        public PlayerStateEntity PlayerOf(Faction faction) => Players.FirstOrDefault(player => player.Faction == faction);
+        public PlayerState PlayerOf(Faction faction) => Players.FirstOrDefault(player => player.Faction == faction);
+
+        /// <summary>确保指定阵营的参与方已加入当前模拟。</summary>
+        internal PlayerState EnsurePlayer(Faction faction)
+        {
+            PlayerState existing = PlayerOf(faction);
+            if (existing != null) return existing;
+            var player = new PlayerState
+            {
+                Id = Players.Count,
+                Name = faction.ToString(),
+                Faction = faction,
+                AiEnabled = false,
+            };
+            Players.Add(player);
+            return player;
+        }
 
         /// <summary>执行一次以整数秒为间隔的战斗逻辑处理。</summary>
         private void TickLogicalSecond()
         {
-            foreach (PlayerStateEntity player in Players)
+            foreach (PlayerState player in Players)
             {
-                player.Economy.AdvanceIncome(ManaCap);
+                player.AdvanceIncome(ManaCap);
                 // 人类玩家默认 AiEnabled = false，托管时要靠 AiControlled 单独放行
                 bool aiDriven = player.IsHuman ? player.AiControlled : player.AiEnabled;
                 if (aiDriven) _aiSystem.TickAiSecond(player);
@@ -189,27 +197,10 @@ namespace GameLogic.Takeover
         /// <summary>检查战斗结束条件并记录胜负结果。</summary>
         private void CheckEnd()
         {
-            bool allHuman = Nodes.Where(node => IsKeyBuilding(node.Building))
-                .All(node => node.Building.Owner == Human.Faction);
-            bool noHuman = Nodes.Where(node => IsKeyBuilding(node.Building))
-                .All(node => node.Building.Owner != Human.Faction);
-            if (!allHuman && !noHuman) return;
+            if (!Map.TryGetOutcome(Human.Faction, out bool victory)) return;
             IsOver = true;
-            HumanVictory = allHuman;
+            HumanVictory = victory;
         }
-
-        /// <summary>判断建筑是否属于关键建筑类型。</summary>
-        public static bool IsKeyBuilding(BuildingState building) =>
-            building != null && building.Kind >= 1 && building.Kind <= 4;
-
-        /// <summary>判断指定节点所在区域是否由参与方控制。</summary>
-        public bool IsLocControlledBy(PlayerStateEntity player, MapNodeEntity spot) =>
-            spot != null && IsLocControlled(player, spot.Loc);
-
-        /// <summary>判断指定区域是否由人类玩家控制。</summary>
-        internal static bool IsLocControlled(PlayerStateEntity player, int location) =>
-            player.OwnedNodes.Any(node => node.Loc == location && node.Building != null &&
-                                          node.Building.Owner == player.Faction);
 
         /// <summary>按标识查找战场中的士兵。</summary>
         internal CombatUnitEntity FindUnitById(int id) =>

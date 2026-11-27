@@ -205,7 +205,7 @@ namespace GameLogic.Takeover
             def != null && (def.Name == "Immortals" || def.Name == "Ancient Raiders");
 
         /// <summary>为参与方应用原版基础政令修正。</summary>
-        public static void ApplyBaselineEdicts(PlayerStateEntity player)
+        public static void ApplyBaselineEdicts(PlayerState player)
         {
             switch (player.Faction)
             {
@@ -216,7 +216,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>判断参与方是否解锁指定法术。</summary>
-        public static bool IsSpellUnlocked(PlayerStateEntity player, int spellId)
+        public static bool IsSpellUnlocked(PlayerState player, int spellId)
         {
             if (player == null || !player.SpellsEnabled) return false;
             spellId = OriginalSpellIndex(spellId);

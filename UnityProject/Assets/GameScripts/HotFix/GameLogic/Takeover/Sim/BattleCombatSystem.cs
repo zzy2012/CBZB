@@ -27,7 +27,7 @@ namespace GameLogic.Takeover
                     if (unit.IsDead || unit.FrozenSeconds > 0f) continue;
 
                     CombatUnitEntity targetUnit = FindTargetUnit(unit);
-                    MapNodeEntity targetBuilding = FindTargetBuilding(unit, squad);
+                    MapNode targetBuilding = FindTargetBuilding(unit, squad);
                     unit.TargetUnitId = targetUnit?.Id ?? -1;
                     unit.TargetBuildingNodeId = targetBuilding?.Id ?? -1;
 
@@ -68,7 +68,7 @@ namespace GameLogic.Takeover
                     squad.Units.Where(unit => !unit.IsDead).Any(unit =>
                         Vector2.Distance(unit.Pos, squad.TargetNode.Pos) <= 70f))
                 {
-                    Sim.MapSystem.Capture(squad.TargetNode, squad);
+                    Sim.Map.Capture(squad.TargetNode, squad);
                 }
             }
 
@@ -135,7 +135,7 @@ namespace GameLogic.Takeover
             }
             else if (nodeId >= 0)
             {
-                MapNodeEntity node = Sim.FindNode(nodeId);
+                MapNode node = Sim.Map.FindNode(nodeId);
                 if (node?.Building != null && node.Building.Hp > 0)
                     ApplyBuildingDamage(node.Building, damage, unit.Squad);
             }
@@ -252,7 +252,7 @@ namespace GameLogic.Takeover
         {
             foreach (CombatUnitEntity unit in squad.Units.Where(value => !value.IsDead))
             {
-                MapNodeEntity node = Sim.Nodes.FirstOrDefault(value => value.Kind == NodeKind.Chest &&
+                MapNode node = Sim.Map.Nodes.FirstOrDefault(value => value.Kind == NodeKind.Chest &&
                                                              !value.ChestCollected &&
                                                              Vector2.Distance(value.Pos, unit.Pos) <= 30f);
                 if (node == null) continue;
@@ -312,9 +312,9 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>为攻击者查找可攻击的敌方建筑目标。</summary>
-        internal MapNodeEntity FindTargetBuilding(CombatUnitEntity unit, SquadEntity squad)
+        internal MapNode FindTargetBuilding(CombatUnitEntity unit, SquadEntity squad)
         {
-            if (!TakeoverScene.IsKeyBuilding(squad.TargetNode?.Building) || squad.TargetNode.Building.Owner == squad.Faction ||
+            if (!MapManager.IsKeyBuilding(squad.TargetNode?.Building) || squad.TargetNode.Building.Owner == squad.Faction ||
                 squad.TargetNode.Building.Hp <= 0)
                 return null;
             if (Vector2.Distance(unit.Pos, squad.TargetNode.Pos) >
@@ -351,7 +351,7 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>执行士兵对敌方建筑的攻击。</summary>
-        internal void AttackBuilding(CombatUnitEntity attacker, MapNodeEntity node, float dt)
+        internal void AttackBuilding(CombatUnitEntity attacker, MapNode node, float dt)
         {
             attacker.AttackTimer -= dt;
             if (attacker.AttackTimer > 0f) return;
@@ -532,24 +532,24 @@ namespace GameLogic.Takeover
                 Position = building.Node.Pos,
             });
             if (building.Hp <= 0)
-                Sim.MapSystem.RefreshOwnership();
+                Sim.Map.RefreshOwnership();
         }
 
         /// <summary>更新战斗中的建筑生命、占领和修复状态。</summary>
         internal void TickBuildings(float dt)
         {
-            foreach (MapNodeEntity node in Sim.Nodes.Where(value => value.Building != null))
+            foreach (MapNode node in Sim.Map.Nodes.Where(value => value.Building != null))
             {
                 BuildingState building = node.Building;
                 if (building.Hp <= 0 || building.LastAttackerUnitId < 0) continue;
                 CombatUnitEntity attacker = Sim.FindUnitById(building.LastAttackerUnitId);
                 if (attacker == null || attacker.IsDead) continue;
-                PlayerStateEntity owner = Sim.PlayerOf(building.Owner);
+                PlayerState owner = Sim.PlayerOf(building.Owner);
                 if (owner == null) continue;
                 foreach (SquadEntity defender in owner.Squads.Where(value => !value.IsDead && value.HomeNode == node))
                 {
                     if (defender.Path == null && defender.TargetNode != node)
-                        Sim.MapSystem.OrderMove(defender, attacker.Pos, null);
+                        Sim.Map.OrderMove(defender, attacker.Pos, null);
                 }
                 building.LastAttackerUnitId = -1;
             }

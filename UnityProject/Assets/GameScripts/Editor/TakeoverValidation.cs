@@ -93,7 +93,7 @@ public static class TakeoverValidation
         try
         {
             var tables = new Tables(Load);
-            Debug.Log("[TakeoverMovement]\n" + TakeoverSelfCheck.DebugMovement(tables, 1, 30f));
+            Debug.Log("[TakeoverMovement]\n" + SelfCheck.DebugMovement(tables, 1, 30f));
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
         catch (Exception exception)
@@ -135,7 +135,7 @@ public static class TakeoverValidation
         }
 
         if (!EditorApplication.isPlaying) return;
-        var runner = UnityEngine.Object.FindObjectOfType<TakeoverRunner>();
+        var runner = UnityEngine.Object.FindObjectOfType<Runner>();
         if (runner == null) return;
 
         if (runner.Simulation == null)
@@ -151,7 +151,7 @@ public static class TakeoverValidation
         float started = SessionState.GetFloat("TakeoverValidation.PlaySmoke.Started", 0f);
         if (started <= 0f || EditorApplication.timeSinceStartup - started < 3f) return;
 
-        bool uiReady = GameModule.UI.HasWindow<TakeoverBattleUI>();
+        bool uiReady = GameModule.UI.HasWindow<BattleUI>();
         bool simulated = runner.Simulation.State.Time > 0.5f;
         const string music = "takeover_sfx_2910_musicGameplayClass_musicGameplayClass";
         Debug.Log($"[TakeoverValidation] audio candidates: " +
@@ -161,7 +161,7 @@ public static class TakeoverValidation
                   $"{GameModule.Resource.CheckLocationValid("takeover_font_328_Chaparral_Pro")}");
         FinishPlaySmoke(uiReady && simulated,
             uiReady ? (simulated ? string.Empty : "模拟没有推进")
-                : "TakeoverBattleUI 未创建");
+                : "BattleUI 未创建");
     }
 
     private static void FinishPlaySmoke(bool success, string message)
@@ -184,7 +184,7 @@ public static class TakeoverValidation
         try
         {
             var tables = new Tables(Load);
-            var failures = TakeoverSelfCheck.Run(tables).ToList();
+            var failures = SelfCheck.Run(tables).ToList();
             CheckAssetCounts(failures);
             CheckUiTextPlaceholders(failures);
             CheckUiPrefabStructure(failures);
@@ -223,19 +223,19 @@ public static class TakeoverValidation
 
     private static readonly string[] UiWindowPrefabs =
     {
-        "Assets/AssetRaw/UI/TakeoverLevelSelectUI.prefab",
-        "Assets/AssetRaw/UI/TakeoverBattleUI.prefab",
-        "Assets/AssetRaw/UI/TakeoverResultUI.prefab",
-        "Assets/AssetRaw/UI/TakeoverToastUI.prefab",
+        "Assets/AssetRaw/UI/LevelSelectUI.prefab",
+        "Assets/AssetRaw/UI/BattleUI.prefab",
+        "Assets/AssetRaw/UI/ResultUI.prefab",
+        "Assets/AssetRaw/UI/TipUI.prefab",
     };
 
     private static readonly string[] UiPrefabs =
     {
-        "Assets/AssetRaw/UI/TakeoverLevelSelectUI.prefab",
-        "Assets/AssetRaw/UI/TakeoverBattleUI.prefab",
-        "Assets/AssetRaw/UI/TakeoverResultUI.prefab",
-        "Assets/AssetRaw/UI/TakeoverToastUI.prefab",
-        "Assets/AssetRaw/UI/TakeoverUIActionButton.prefab",
+        "Assets/AssetRaw/UI/LevelSelectUI.prefab",
+        "Assets/AssetRaw/UI/BattleUI.prefab",
+        "Assets/AssetRaw/UI/ResultUI.prefab",
+        "Assets/AssetRaw/UI/TipUI.prefab",
+        "Assets/AssetRaw/UI/UIActionButton.prefab",
     };
 
     private static readonly string[] LevelSelectPaths =
@@ -679,10 +679,10 @@ public static class TakeoverValidation
         if (count < minimum) failures.Add($"{label}不足: {count}/{minimum}");
     }
 
-    private static System.Collections.Generic.IReadOnlyList<TakeoverSelfCheck.ChapterScenarioResult> RunScenarioSoak()
+    private static System.Collections.Generic.IReadOnlyList<SelfCheck.ChapterScenarioResult> RunScenarioSoak()
     {
         var tables = new Tables(Load);
-        return TakeoverSelfCheck.RunChapterSoak(tables);
+        return SelfCheck.RunChapterSoak(tables);
     }
 
     private static ByteBuf Load(string name)

@@ -13,7 +13,7 @@ namespace GameLogic.Takeover
         /// <summary>单次更新允许执行的最大固定步数。</summary>
         private const int MaxStepsPerTick = 1500;
 
-        /// <summary>由管理器驱动的当前战斗实例。</summary>
+        /// <summary>由管理器驱动的当前战斗实例。啊 </summary>
         private BattleBase _battle;
         /// <summary>等待转换为固定步更新的时间累积值。</summary>
         private float _accumulator;
@@ -27,7 +27,7 @@ namespace GameLogic.Takeover
             _battle.OnInit();
         }
 
-        /// <summary>按实际时间累积固定步长，并在每步前调用可选回调。</summary>
+        /// <summary>按实际时间累积固定步长，并在每步前调用可选回调。/summary>
         public void Update(float realDeltaSeconds, Action beforeFixedStep = null)
         {
             if (_battle == null || realDeltaSeconds <= 0f) return;

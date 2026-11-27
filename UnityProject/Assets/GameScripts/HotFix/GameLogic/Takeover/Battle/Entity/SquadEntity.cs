@@ -11,7 +11,7 @@ namespace GameLogic.Takeover
         /// <summary>对象的标识。</summary>
         public int Id;
         /// <summary>对象的所属方或所有者。</summary>
-        public PlayerStateEntity Owner;
+        public PlayerState Owner;
         /// <summary>对应的配置定义。</summary>
         public GameConfig.takeover.Unit Def;
         /// <summary>单位拥有的战斗能力标记。</summary>
@@ -23,11 +23,11 @@ namespace GameLogic.Takeover
         /// <summary>部队当前等级的索引。</summary>
         public int LevelIndex;
         /// <summary>部队所属的驻守节点。</summary>
-        public MapNodeEntity HomeNode { get => Movement.HomeNode; set => Movement.HomeNode = value; }
+        public MapNode HomeNode { get => Movement.HomeNode; set => Movement.HomeNode = value; }
         /// <summary>部队当前所在的地图节点。</summary>
-        public MapNodeEntity AtNode { get => Movement.AtNode; set => Movement.AtNode = value; }
+        public MapNode AtNode { get => Movement.AtNode; set => Movement.AtNode = value; }
         /// <summary>部队移动的目标节点。</summary>
-        public MapNodeEntity TargetNode { get => Movement.TargetNode; set => Movement.TargetNode = value; }
+        public MapNode TargetNode { get => Movement.TargetNode; set => Movement.TargetNode = value; }
         /// <summary>部队移动的目标位置。</summary>
         public Vector2 TargetPosition { get => Movement.TargetPosition; set => Movement.TargetPosition = value; }
         /// <summary>部队编队的中心位置。</summary>

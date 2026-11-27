@@ -6,10 +6,6 @@ namespace GameLogic.Takeover
     /// <summary>战斗场景中用于分类实体的类型。</summary>
     public enum BattleEntityType
     {
-        /// <summary>地图节点实体。</summary>
-        MapNode,
-        /// <summary>战斗参与方实体。</summary>
-        Player,
         /// <summary>部队实体。</summary>
         Squad,
         /// <summary>单个士兵实体。</summary>
@@ -33,7 +29,7 @@ namespace GameLogic.Takeover
         /// <summary>场景是否已完成销毁。</summary>
         private bool _isDestroyed;
 
-        /// <summary>获取指定类型的场景实体；没有实体时返回空集合。</summary>
+        /// <summary>获取指定类型的场景实体；没有实体时返回空集合。 </summary> 
         public IReadOnlyList<EntityBase> GetEntities(BattleEntityType type)
         {
             return _entities.TryGetValue(type, out List<EntityBase> entities)

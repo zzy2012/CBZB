@@ -11,10 +11,10 @@ namespace GameLogic.Takeover
         internal BattleCommandSystem(TakeoverScene sim) : base(sim) { }
 
         /// <summary>以指定参与方身份执行战斗命令并返回执行结果。</summary>
-        internal bool ExecuteCommand(PlayerStateEntity player, BattleCommand command)
+        internal bool ExecuteCommand(PlayerState player, BattleCommand command)
         {
             if (player == null || Sim.IsOver) return false;
-            MapNodeEntity node = command.NodeId > 0 ? Sim.FindNode(command.NodeId) : null;
+            MapNode node = command.NodeId > 0 ? Sim.Map.FindNode(command.NodeId) : null;
             switch (command.Type)
             {
                 case BattleCommandType.Move:
@@ -44,7 +44,7 @@ namespace GameLogic.Takeover
                     {
                         for (int i = 0; i < group.Count; i++)
                         {
-                            Sim.MapSystem.OrderMove(group[i], command.Position, node);
+                            Sim.Map.OrderMove(group[i], command.Position, node);
                             group[i].MoveDelaySeconds = i * 4f;
                         }
                     }

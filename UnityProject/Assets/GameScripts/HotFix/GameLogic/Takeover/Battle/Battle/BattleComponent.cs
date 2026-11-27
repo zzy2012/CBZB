@@ -8,10 +8,10 @@ namespace GameLogic.Takeover
         /// <summary>组件是否已完成销毁。</summary>
         private bool _isDestroyed;
 
-        /// <summary>组件所属的战斗实体。</summary>
+        /// <summary>组件所属的战斗实体。</summary> 
         public EntityBase Entity { get; private set; }
 
-        /// <summary>将组件附加到实体并建立反向所属关系。</summary>
+        /// <summary>将组件附加到实体并建立反向所属关系。</summary> 
         internal void Attach(EntityBase entity)
         {
             if (_isDestroyed || Entity != null)
@@ -20,7 +20,7 @@ namespace GameLogic.Takeover
             if (entity.IsInitialized) Initialize();
         }
 
-        /// <summary>初始化组件，并在首次初始化时调用生命周期钩子。</summary>
+        /// <summary>初始化组件，并在首次初始化时调用生命周期钩子。</summary>开始注意形象，
         internal void Initialize()
         {
             if (_isInitialized || _isDestroyed) return;
@@ -28,7 +28,7 @@ namespace GameLogic.Takeover
             OnInit();
         }
 
-        /// <summary>更新已初始化且未销毁的组件。</summary>
+        /// <summary>更新已初始化且未销毁的组件。</summary> 
         internal void Update(float deltaSeconds)
         {
             if (_isDestroyed) return;
@@ -45,11 +45,11 @@ namespace GameLogic.Takeover
             Entity = null;
         }
 
-        /// <summary>组件初始化时调用的生命周期钩子。</summary>
+        /// <summary>组件初始化时调用的生命周期钩子。</summary> 
         public virtual void OnInit() { }
-        /// <summary>组件更新时调用的生命周期钩子。</summary>
+        /// <summary>组件更新时调用的生命周期钩子。</summary>  
         public virtual void OnUpdate(float deltaSeconds) { }
-        /// <summary>组件销毁时调用的生命周期钩子。</summary>
+        /// <summary>组件销毁时调用的生命周期钩子。</summary> 
         public virtual void OnDestroy() { }
     }
 }

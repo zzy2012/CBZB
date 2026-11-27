@@ -6,7 +6,7 @@ namespace GameLogic.Takeover
         /// <summary>对应的配置定义。</summary>
         public GameConfig.takeover.Spell Def;
         /// <summary>对象的所属方或所有者。</summary>
-        public PlayerStateEntity Owner;
+        public PlayerState Owner;
         /// <summary>所属阵营。</summary>
         public Faction Faction;
         /// <summary>法术效果的中心位置。</summary>

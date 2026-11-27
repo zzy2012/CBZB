@@ -47,21 +47,21 @@ namespace GameLogic.Takeover
         /// <summary>能否购买下一档：阵营匹配、未满级、点数足够。</summary>
         public static bool CanBuyEdict(int edictId)
         {
-            Faction faction = TakeoverEdicts.CurrentFaction();
-            if (!TakeoverEdicts.OwnsEdict(faction, edictId)) return false;
+            Faction faction = Edicts.CurrentFaction();
+            if (!Edicts.OwnsEdict(faction, edictId)) return false;
             int tier = EdictTier(edictId);
-            if (tier >= TakeoverEdicts.MaxTier) return false;
-            return Data.EdictPoints >= TakeoverEdicts.NextTierCost(edictId);
+            if (tier >= Edicts.MaxTier) return false;
+            return Data.EdictPoints >= Edicts.NextTierCost(edictId);
         }
 
         /// <summary>购买下一档；成功返回 null，失败返回原因。</summary>
         public static string TryBuyEdict(int edictId)
         {
-            Faction faction = TakeoverEdicts.CurrentFaction();
-            if (!TakeoverEdicts.OwnsEdict(faction, edictId)) return "该阵营没有这条教令";
+            Faction faction = Edicts.CurrentFaction();
+            if (!Edicts.OwnsEdict(faction, edictId)) return "该阵营没有这条教令";
             int tier = EdictTier(edictId);
-            if (tier >= TakeoverEdicts.MaxTier) return "已经满级";
-            int cost = TakeoverEdicts.NextTierCost(edictId);
+            if (tier >= Edicts.MaxTier) return "已经满级";
+            int cost = Edicts.NextTierCost(edictId);
             if (Data.EdictPoints < cost) return $"教令点不足（需要 {cost} 点）";
 
             var data = Data;
@@ -76,7 +76,7 @@ namespace GameLogic.Takeover
         public static int[] BuildHumanMods()
         {
             Data.EnsureEdictTiers();
-            return TakeoverEdicts.BuildMods(Data.EdictTiers);
+            return Edicts.BuildMods(Data.EdictTiers);
         }
 
         /// <summary>记录关卡完成结果并返回本次获得的经验值。</summary>
