@@ -8,7 +8,7 @@ namespace GameLogic.Takeover
     /// <summary>
     /// 管理与外部 SWF 资源提取流程共用的 YooAsset 资源地址。
     /// 建筑贴图来自 Luban 表 building.xlsx 的 sprite 列（默认底图，各阵营共用），
-    /// 阵营差异由 Runner 的颜色叠加区分；其余类别仍按命名约定拼地址。
+    /// 阵营差异由 BattleView 的颜色叠加区分；其余类别仍按命名约定拼地址。
     /// </summary>
     public static class VisualCatalog
     {

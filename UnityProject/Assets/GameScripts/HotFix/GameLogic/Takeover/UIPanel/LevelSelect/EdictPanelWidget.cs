@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace GameLogic.Takeover
 {
     /// <summary>
-    /// 关卡选择界面里的教令面板（临时 UI：纯色底板 + 复用 UIActionButton 列表）。
+    /// 关卡选择界面里的教令面板（临时 UI：纯色底板 + 复用 ActionButtonWidget 列表）。
     /// 数据来自 edict.xlsx（takeover.TbEdict），已购档位存在 CampaignSave。
     /// </summary>
     public sealed class EdictPanelWidget : ActionListWidget

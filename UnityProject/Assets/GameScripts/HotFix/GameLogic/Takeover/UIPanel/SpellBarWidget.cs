@@ -10,14 +10,14 @@ namespace GameLogic.Takeover
         /// <summary>法术栏当前生成的操作布局。</summary>
         private readonly List<TakeoverActionPlan> _plan = new List<TakeoverActionPlan>(8);
         /// <summary>法术栏查询和施法的战斗运行器。</summary>
-        private Runner _runner;
+        private BattleView _battleView;
         /// <summary>最近一次刷新使用的模拟实例。</summary>
         private BattleSimulation _lastSimulation;
 
         /// <summary>设置法术栏使用的战斗运行器。</summary>
-        public void SetRunner(Runner runner)
+        public void SetBattleView(BattleView battleView)
         {
-            _runner = runner;
+            _battleView = battleView;
             Refresh();
         }
 
@@ -25,13 +25,13 @@ namespace GameLogic.Takeover
         public void Refresh()
         {
             _plan.Clear();
-            if (_runner == null || _runner.Simulation == null)
+            if (_battleView == null || _battleView.Simulation == null)
             {
                 RefreshActionButtons(_plan, "none");
                 return;
             }
 
-            BattleSimulation simulation = _runner.Simulation;
+            BattleSimulation simulation = _battleView.Simulation;
             if (_lastSimulation != simulation)
             {
                 _lastSimulation = simulation;
@@ -51,12 +51,12 @@ namespace GameLogic.Takeover
                     Position = new Vector2(-126f + i * 82f, 0f),
                     Size = new Vector2(76f, 40f),
                     FontSize = 11,
-                    Click = () => _runner.BeginSpellTarget(spell),
-                    Enabled = () => _runner.Simulation != null &&
+                    Click = () => _battleView.BeginSpellTarget(spell),
+                    Enabled = () => _battleView.Simulation != null &&
                         (spell.SpellType == 2
-                            ? _runner.Simulation.State.Human.Ultimate + 0.0001f >=
-                              _runner.Simulation.State.Human.UltimateMax
-                            : _runner.Simulation.State.Human.Mana >= cost),
+                            ? _battleView.Simulation.State.Human.Ultimate + 0.0001f >=
+                              _battleView.Simulation.State.Human.UltimateMax
+                            : _battleView.Simulation.State.Human.Mana >= cost),
                 });
             }
 

@@ -14,6 +14,7 @@ public static class TakeoverValidation
     private const string ByteRoot = "Assets/AssetRaw/Configs/bytes";
     private const string PlaySmokeSessionKey = "TakeoverValidation.PlaySmoke.Active";
     private const string PlaySmokeDeadlineKey = "TakeoverValidation.PlaySmoke.Deadline";
+    private const string WidgetPrefabRoot = "Assets/AssetRaw/UI/Widgets/";
 
     [InitializeOnLoadMethod]
     private static void HookPlaySmoke()
@@ -135,14 +136,14 @@ public static class TakeoverValidation
         }
 
         if (!EditorApplication.isPlaying) return;
-        var runner = UnityEngine.Object.FindObjectOfType<Runner>();
-        if (runner == null) return;
+        var battleView = UnityEngine.Object.FindObjectOfType<BattleView>();
+        if (battleView == null) return;
 
-        if (runner.Simulation == null)
+        if (battleView.Simulation == null)
         {
             if (!Campaign.IsUnlocked(1))
                 Campaign.Reset();
-            runner.StartLevel(1);
+            battleView.StartLevel(1);
             SessionState.SetFloat("TakeoverValidation.PlaySmoke.Started",
                 (float)EditorApplication.timeSinceStartup);
             return;
@@ -152,7 +153,7 @@ public static class TakeoverValidation
         if (started <= 0f || EditorApplication.timeSinceStartup - started < 3f) return;
 
         bool uiReady = GameModule.UI.HasWindow<BattleUI>();
-        bool simulated = runner.Simulation.State.Time > 0.5f;
+        bool simulated = battleView.Simulation.State.Time > 0.5f;
         const string music = "takeover_sfx_2910_musicGameplayClass_musicGameplayClass";
         Debug.Log($"[TakeoverValidation] audio candidates: " +
                   $"plain={GameModule.Resource.CheckLocationValid(music)} " +
@@ -229,79 +230,93 @@ public static class TakeoverValidation
         "Assets/AssetRaw/UI/TipUI.prefab",
     };
 
+    private static readonly string[] UiWidgetPrefabs =
+    {
+        WidgetPrefabRoot + "ActionButtonWidget.prefab",
+        WidgetPrefabRoot + "BattleHudWidget.prefab",
+        WidgetPrefabRoot + "BuildingBadgeWidget.prefab",
+        WidgetPrefabRoot + "EdictPanelWidget.prefab",
+        WidgetPrefabRoot + "GmPanelWidget.prefab",
+        WidgetPrefabRoot + "InspectorWidget.prefab",
+        WidgetPrefabRoot + "LevelButtonWidget.prefab",
+        WidgetPrefabRoot + "LevelSelectWidget.prefab",
+        WidgetPrefabRoot + "SpellBarWidget.prefab",
+        WidgetPrefabRoot + "SquadBadgeWidget.prefab",
+    };
+
     private static readonly string[] UiPrefabs =
     {
         "Assets/AssetRaw/UI/LevelSelectUI.prefab",
         "Assets/AssetRaw/UI/BattleUI.prefab",
         "Assets/AssetRaw/UI/ResultUI.prefab",
         "Assets/AssetRaw/UI/TipUI.prefab",
-        "Assets/AssetRaw/UI/UIActionButton.prefab",
+        WidgetPrefabRoot + "ActionButtonWidget.prefab",
     };
 
     private static readonly string[] LevelSelectPaths =
     {
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_text_Title",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_text_Hint",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_btn_ResetSave",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_btn_ResetSave/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_btn_Edicts",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel/m_text_EdictTitle",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel/m_text_EdictPoints",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel/m_rect_EdictList",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel/m_text_EdictHint",
-        "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel/m_btn_EdictClose",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_text_Title",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_text_Hint",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_btn_ResetSave",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_btn_ResetSave/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_btn_Edicts",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget/m_text_EdictTitle",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget/m_text_EdictPoints",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget/m_rect_EdictList",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget/m_text_EdictHint",
+        "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget/m_btn_EdictClose",
     };
 
     private static readonly string[] BattleHudPaths =
     {
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_HpFill",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_Ring",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_Portrait",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusFrozen",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusPoison",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusCharge",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusShield",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusFear",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_img_Ring",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_img_Inside",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_img_HpBack",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_img_HpFill",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_text_Level",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_rect_Top/m_text_Resources",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_rect_Top/m_text_Clock",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_btn_Settings",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_btn_AiToggle",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_btn_AiToggle/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_Controls/m_btn_Pause",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_Controls/m_btn_Restart",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_Controls/m_btn_Levels",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SpeedControls/m_btn_Speed1/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SpeedControls/m_btn_Speed4/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SpeedControls/m_btn_Speed16/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SpeedControls/m_btn_Speed64/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SpeedControls/m_btn_Speed256/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_Inspector/m_text_InspectorTitle",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_Inspector/m_text_InspectorBody",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_Inspector/m_rect_Actions",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_SpellBar",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_btn_GmToggle/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmGold",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmMana",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmWin",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmLose",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_text_GmTitle",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_text_GmHint",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmSpeed1/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmSpeed2/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmSpeed4/m_text_Label",
-        "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmSpeed8/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_HpFill",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_Ring",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_Portrait",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusFrozen",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusPoison",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusCharge",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusShield",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/m_img_StatusFear",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_img_Ring",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_img_Inside",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_img_HpBack",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_img_HpFill",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_BuildingBadgePrototype/m_text_Level",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_rect_Top/m_text_Resources",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_rect_Top/m_text_Clock",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_btn_Settings",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_btn_AiToggle",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_btn_AiToggle/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_Controls/m_btn_Pause",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_Controls/m_btn_Restart",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_Controls/m_btn_Levels",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SpeedControls/m_btn_Speed1/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SpeedControls/m_btn_Speed4/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SpeedControls/m_btn_Speed16/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SpeedControls/m_btn_Speed64/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SpeedControls/m_btn_Speed256/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/InspectorWidget/m_text_InspectorTitle",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/InspectorWidget/m_text_InspectorBody",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/InspectorWidget/m_rect_Actions",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/SpellBarWidget",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_btn_GmToggle/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmGold",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmMana",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmWin",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmLose",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_text_GmTitle",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_text_GmHint",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmSpeed1/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmSpeed2/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmSpeed4/m_text_Label",
+        "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmSpeed8/m_text_Label",
     };
 
     private static readonly string[] ResultPaths =
@@ -354,52 +369,80 @@ public static class TakeoverValidation
                 failures.Add($"UI 窗口缺少 GraphicRaycaster: {path}");
         }
 
-        GameObject actionButtonPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(UiPrefabs[4]);
-        if (actionButtonPrefab == null)
-            failures.Add($"UI 预制体缺失: {UiPrefabs[4]}");
-        else
-            prefabs[UiPrefabs[4]] = actionButtonPrefab;
+        foreach (string path in UiWidgetPrefabs)
+        {
+            GameObject widgetPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (widgetPrefab == null)
+            {
+                failures.Add($"UI Widget 预制体缺失: {path}");
+                continue;
+            }
+
+            prefabs[path] = widgetPrefab;
+        }
 
         CheckUiLayout1920x1080(prefabs, failures);
         CheckChildPaths(prefabs, UiPrefabs[0], LevelSelectPaths, failures);
         CheckChildPaths(prefabs, UiPrefabs[1], BattleHudPaths, failures);
         CheckChildPaths(prefabs, UiPrefabs[2], ResultPaths, failures);
         CheckChildPaths(prefabs, UiPrefabs[3], ToastPaths, failures);
+        CheckNestedPrefabCount(prefabs, UiPrefabs[0], WidgetPrefab("LevelSelectWidget"), 1, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("LevelSelectWidget"),
+            WidgetPrefab("LevelButtonWidget"), 8, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("LevelSelectWidget"),
+            WidgetPrefab("EdictPanelWidget"), 1, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("EdictPanelWidget"),
+            WidgetPrefab("ActionButtonWidget"), 12, failures);
+        CheckNestedPrefabCount(prefabs, UiPrefabs[1], WidgetPrefab("BattleHudWidget"), 1, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("BattleHudWidget"),
+            WidgetPrefab("InspectorWidget"), 1, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("BattleHudWidget"),
+            WidgetPrefab("SpellBarWidget"), 1, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("BattleHudWidget"),
+            WidgetPrefab("GmPanelWidget"), 1, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("BattleHudWidget"),
+            WidgetPrefab("SquadBadgeWidget"), 128, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("BattleHudWidget"),
+            WidgetPrefab("BuildingBadgeWidget"), 48, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("InspectorWidget"),
+            WidgetPrefab("ActionButtonWidget"), 12, failures);
+        CheckNestedPrefabCount(prefabs, WidgetPrefab("SpellBarWidget"),
+            WidgetPrefab("ActionButtonWidget"), 12, failures);
 
         if (prefabs.TryGetValue(UiPrefabs[0], out GameObject levelSelect))
         {
             CheckComponent<RectTransform>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect", UiPrefabs[0], failures);
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget", UiPrefabs[0], failures);
             CheckComponent<Text>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_text_Title",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_text_Title",
                 UiPrefabs[0], failures);
             CheckComponent<Text>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_text_Hint",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_text_Hint",
                 UiPrefabs[0], failures);
             CheckComponent<Button>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_btn_ResetSave",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_btn_ResetSave",
                 UiPrefabs[0], failures);
             CheckComponent<Text>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_btn_ResetSave/m_text_Label",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_btn_ResetSave/m_text_Label",
                 UiPrefabs[0], failures);
             CheckComponent<Button>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_btn_Edicts",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_btn_Edicts",
                 UiPrefabs[0], failures);
             CheckComponent<RectTransform>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget",
                 UiPrefabs[0], failures);
             CheckComponent<Text>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel/m_text_EdictPoints",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget/m_text_EdictPoints",
                 UiPrefabs[0], failures);
             CheckComponent<RectTransform>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel/m_rect_EdictList",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget/m_rect_EdictList",
                 UiPrefabs[0], failures);
             CheckComponent<Button>(levelSelect,
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel/m_btn_EdictClose",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget/m_btn_EdictClose",
                 UiPrefabs[0], failures);
             for (int levelId = 1; levelId <= 8; levelId++)
             {
-                string path = $"m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_item_LevelButton{levelId}";
+                string path = $"m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/LevelButtonWidget{levelId}";
                 CheckComponent<Button>(levelSelect, path, UiPrefabs[0], failures);
                 CheckComponent<Text>(levelSelect, path + "/m_text_Label", UiPrefabs[0], failures);
             }
@@ -408,52 +451,52 @@ public static class TakeoverValidation
         if (prefabs.TryGetValue(UiPrefabs[1], out GameObject battle))
         {
             CheckComponent<RectTransform>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud", UiPrefabs[1], failures);
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget", UiPrefabs[1], failures);
             Transform badgePrototype = FindChild(battle.transform,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype");
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype");
             if (badgePrototype != null && badgePrototype.gameObject.activeSelf)
                 failures.Add($"UI 徽标原型必须默认隐藏: {UiPrefabs[1]}");
             CheckComponent<Text>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_rect_Top/m_text_Resources",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_rect_Top/m_text_Resources",
                 UiPrefabs[1], failures);
             CheckComponent<Text>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_rect_Top/m_text_Clock",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_rect_Top/m_text_Clock",
                 UiPrefabs[1], failures);
             CheckComponent<Button>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_Controls/m_btn_Pause",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_Controls/m_btn_Pause",
                 UiPrefabs[1], failures);
             CheckComponent<Button>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_Controls/m_btn_Restart",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_Controls/m_btn_Restart",
                 UiPrefabs[1], failures);
             CheckComponent<Button>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_Controls/m_btn_Levels",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_Controls/m_btn_Levels",
                 UiPrefabs[1], failures);
             CheckComponent<Button>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_btn_Settings",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_btn_Settings",
                 UiPrefabs[1], failures);
             CheckComponent<Button>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_btn_AiToggle",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_btn_AiToggle",
                 UiPrefabs[1], failures);
             CheckComponent<Text>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_BottomBar/m_btn_AiToggle/m_text_Label",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_BottomBar/m_btn_AiToggle/m_text_Label",
                 UiPrefabs[1], failures);
             CheckComponent<RectTransform>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_Inspector",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/InspectorWidget",
                 UiPrefabs[1], failures);
             CheckComponent<Text>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_Inspector/m_text_InspectorTitle",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/InspectorWidget/m_text_InspectorTitle",
                 UiPrefabs[1], failures);
             CheckComponent<Text>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_Inspector/m_text_InspectorBody",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/InspectorWidget/m_text_InspectorBody",
                 UiPrefabs[1], failures);
             CheckComponent<RectTransform>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_SpellBar",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/SpellBarWidget",
                 UiPrefabs[1], failures);
             CheckComponent<RectTransform>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget",
                 UiPrefabs[1], failures);
             const string gmContentPath =
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent";
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent";
             CheckComponent<Image>(battle, gmContentPath, UiPrefabs[1], failures);
             Transform gmContent = FindChild(battle.transform, gmContentPath);
             if (gmContent != null)
@@ -465,40 +508,40 @@ public static class TakeoverValidation
                     (gmBackground.raycastTarget || gmBackground.color.a > 0.001f))
                     failures.Add($"GM 面板背景必须透明且不拦截射线: {UiPrefabs[1]}");
             }
-            string badge = "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/";
+            string badge = "m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SquadBadgeLayer/m_item_SquadBadgePrototype/";
             foreach (string part in new[] { "m_img_Ring", "m_img_HpFill", "m_img_Portrait",
                          "m_img_StatusFrozen", "m_img_StatusPoison", "m_img_StatusCharge",
                          "m_img_StatusShield", "m_img_StatusFear" })
                 CheckComponent<Image>(battle, badge + part, UiPrefabs[1], failures);
             CheckComponent<Button>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_btn_GmToggle",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_btn_GmToggle",
                 UiPrefabs[1], failures);
             CheckComponent<Text>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_btn_GmToggle/m_text_Label",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_btn_GmToggle/m_text_Label",
                 UiPrefabs[1], failures);
             CheckComponent<Text>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_text_GmTitle",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_text_GmTitle",
                 UiPrefabs[1], failures);
             CheckComponent<Text>(battle,
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_text_GmHint",
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_text_GmHint",
                 UiPrefabs[1], failures);
             foreach (string button in new[] { "m_btn_GmGold", "m_btn_GmMana", "m_btn_GmWin", "m_btn_GmLose" })
                 CheckComponent<Button>(battle,
-                    $"m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/{button}",
+                    $"m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/{button}",
                     UiPrefabs[1], failures);
             foreach (float speed in new[] { 1f, 2f, 4f, 8f, 16f, 32f, 64f })
             {
                 CheckComponent<Button>(battle,
-                    $"m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmSpeed{speed:0}",
+                    $"m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmSpeed{speed:0}",
                     UiPrefabs[1], failures);
                 CheckComponent<Text>(battle,
-                    $"m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_item_GmPanel/m_rect_GmContent/m_btn_GmSpeed{speed:0}/m_text_Label",
+                    $"m_rect_TakeoverRuntimeUI/BattleHudWidget/GmPanelWidget/m_rect_GmContent/m_btn_GmSpeed{speed:0}/m_text_Label",
                     UiPrefabs[1], failures);
             }
             foreach (float speed in new[] { 1f, 4f, 16f, 64f, 256f })
             {
                 string path =
-                    $"m_rect_TakeoverRuntimeUI/m_item_BattleHud/m_rect_SpeedControls/m_btn_Speed{speed:0}";
+                    $"m_rect_TakeoverRuntimeUI/BattleHudWidget/m_rect_SpeedControls/m_btn_Speed{speed:0}";
                 CheckComponent<Button>(battle, path, UiPrefabs[1], failures);
                 CheckComponent<Text>(battle, path + "/m_text_Label", UiPrefabs[1], failures);
             }
@@ -569,11 +612,11 @@ public static class TakeoverValidation
             GameObject instance = UnityEngine.Object.Instantiate(levelSelect, hostRect, false);
             string[] paths =
             {
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_btn_ResetSave",
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_ChapterPanel/m_btn_Edicts",
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_LevelDetails/m_btn_EdictClose",
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_LevelDetails/m_btn_Fight",
-                "m_rect_TakeoverRuntimeUI/m_item_LevelSelect/m_rect_EdictPanel/m_btn_EdictClose",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_btn_ResetSave",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_ChapterPanel/m_btn_Edicts",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_LevelDetails/m_btn_EdictClose",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/m_rect_LevelDetails/m_btn_Fight",
+                "m_rect_TakeoverRuntimeUI/LevelSelectWidget/EdictPanelWidget/m_btn_EdictClose",
             };
             var corners = new Vector3[4];
             Rect bounds = hostRect.rect;
@@ -634,6 +677,35 @@ public static class TakeoverValidation
             failures.Add($"UI 预制体节点缺少 {typeof(T).Name}: {prefabPath} -> {path}");
     }
 
+    private static void CheckNestedPrefabCount(
+        System.Collections.Generic.IDictionary<string, GameObject> prefabs,
+        string parentPath, string childPrefabPath, int expectedCount,
+        System.Collections.Generic.ICollection<string> failures)
+    {
+        if (!prefabs.TryGetValue(parentPath, out GameObject parentPrefab))
+            return;
+
+        int count = 0;
+        foreach (Transform transform in parentPrefab.GetComponentsInChildren<Transform>(true))
+        {
+            if (!PrefabUtility.IsAnyPrefabInstanceRoot(transform.gameObject))
+                continue;
+
+            GameObject source = PrefabUtility.GetCorrespondingObjectFromSource(transform.gameObject);
+            if (source != null && AssetDatabase.GetAssetPath(source) == childPrefabPath)
+                count++;
+        }
+
+        if (count != expectedCount)
+            failures.Add(
+                $"UI Widget 嵌套预制体数量错误: {parentPath} -> {childPrefabPath} ({count}/{expectedCount})");
+    }
+
+    private static string WidgetPrefab(string name)
+    {
+        return WidgetPrefabRoot + name + ".prefab";
+    }
+
     private static Transform FindChild(Transform root, string path)
     {
         if (root == null) return null;
@@ -650,7 +722,7 @@ public static class TakeoverValidation
     /// 这里做静态校验，避免再次出现整屏 "?" 的界面。</summary>
     private static void CheckUiTextPlaceholders(System.Collections.Generic.ICollection<string> failures)
     {
-        foreach (string path in UiPrefabs)
+        foreach (string path in UiPrefabs.Concat(UiWidgetPrefabs).Distinct())
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab == null)

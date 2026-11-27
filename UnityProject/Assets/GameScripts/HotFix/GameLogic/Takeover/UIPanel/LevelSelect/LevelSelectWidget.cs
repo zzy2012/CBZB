@@ -20,7 +20,7 @@ namespace GameLogic.Takeover
         /// <summary>关卡选择界面中的政令面板。</summary>
         private EdictPanelWidget _edictPanel;
         /// <summary>用于开始关卡的战斗运行器。</summary>
-        private Runner _runner;
+        private BattleView _battleView;
         /// <summary>是否已进入二次确认重置状态。</summary>
         private bool _resetArmed;
         /// <summary>关卡详情面板。</summary>
@@ -83,7 +83,7 @@ namespace GameLogic.Takeover
             for (int levelId = 1; levelId <= 8; levelId++)
             {
                 var button = CreateWidget<LevelButtonWidget>(
-                    $"m_rect_ChapterPanel/m_item_LevelButton{levelId}");
+                    $"m_rect_ChapterPanel/LevelButtonWidget{levelId}");
                 if (button == null)
                     throw new InvalidOperationException($"Missing Level{levelId} button widget.");
                 _levelButtons.Add(button);
@@ -97,11 +97,11 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>设置关卡选择组件使用的战斗运行器。</summary>
-        public void SetRunner(Runner runner)
+        public void SetBattleView(BattleView battleView)
         {
-            if (_runner != runner)
+            if (_battleView != battleView)
                 _resetArmed = false;
-            _runner = runner;
+            _battleView = battleView;
             RefreshLevelButtons();
         }
 
@@ -132,12 +132,12 @@ namespace GameLogic.Takeover
         /// <summary>开始当前选中的关卡。</summary>
         private void StartSelectedLevel()
         {
-            if (_runner == null || _selectedLevel == 0 || !Campaign.IsUnlocked(_selectedLevel))
+            if (_battleView == null || _selectedLevel == 0 || !Campaign.IsUnlocked(_selectedLevel))
                 return;
 
             int levelId = _selectedLevel;
             CloseDetails();
-            _runner.StartLevel(levelId);
+            _battleView.StartLevel(levelId);
         }
 
         /// <summary>处理战役存档重置及二次确认。</summary>

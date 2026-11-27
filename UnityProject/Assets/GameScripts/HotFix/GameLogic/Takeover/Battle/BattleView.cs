@@ -11,7 +11,7 @@ namespace GameLogic.Takeover
     /// 首章表现控制器：运行时生成地图、单位和正式 UGUI HUD。
     /// 逻辑全部在 TakeoverScene 中，View 只负责渲染与输入。
     /// </summary>
-    public sealed class Runner : MonoBehaviour
+    public sealed class BattleView : MonoBehaviour
     {
         /// <summary>原版舞台坐标到精灵显示尺寸的缩放系数。</summary>
         private const float NativeSpriteScale = 100f;

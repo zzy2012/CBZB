@@ -11,7 +11,7 @@ namespace GameLogic.Takeover
     public sealed class ResultUI : UIWindow
     {
         /// <summary>用于重开或继续关卡的战斗运行器。</summary>
-        private Runner _runner;
+        private BattleView _battleView;
         /// <summary>战斗结算标题文本组件。</summary>
         private Text _title;
         /// <summary>战斗结算详情文本组件。</summary>
@@ -43,17 +43,17 @@ namespace GameLogic.Takeover
         /// <summary>注册战斗结算窗口的按钮事件。</summary>
         protected override void RegisterEvent()
         {
-            _replayButton.onClick.AddListener(() => _runner?.NewGame());
+            _replayButton.onClick.AddListener(() => _battleView?.NewGame());
             _nextButton.onClick.AddListener(StartNextLevel);
-            _menuButton.onClick.AddListener(() => _runner?.ShowLevelSelect());
+            _menuButton.onClick.AddListener(() => _battleView?.ShowLevelSelect());
         }
 
         /// <summary>创建结算窗口并初始化显示内容。</summary>
         protected override void OnCreate()
         {
-            _runner = UserData as Runner;
-            if (_runner == null)
-                throw new InvalidOperationException("ResultUI requires a Runner.");
+            _battleView = UserData as BattleView;
+            if (_battleView == null)
+                throw new InvalidOperationException("ResultUI requires a BattleView.");
             RefreshResult();
             LoadFontAsync().Forget();
         }
@@ -61,7 +61,7 @@ namespace GameLogic.Takeover
         /// <summary>根据战斗结果刷新结算窗口。</summary>
         protected override void OnRefresh()
         {
-            _runner = UserData as Runner ?? _runner;
+            _battleView = UserData as BattleView ?? _battleView;
             RefreshResult();
         }
 
@@ -75,14 +75,14 @@ namespace GameLogic.Takeover
         /// <summary>开始战役中的下一关。</summary>
         private void StartNextLevel()
         {
-            if (_runner == null) return;
-            _runner.StartLevel(Campaign.NextLevel(_runner.LevelAssetId));
+            if (_battleView == null) return;
+            _battleView.StartLevel(Campaign.NextLevel(_battleView.LevelAssetId));
         }
 
         /// <summary>根据胜负和关卡成绩生成结算信息。</summary>
         private void RefreshResult()
         {
-            BattleSimulation simulation = _runner != null ? _runner.Simulation : null;
+            BattleSimulation simulation = _battleView != null ? _battleView.Simulation : null;
             if (simulation == null) return;
 
             _title.text = simulation.State.HumanVictory ? "胜利" : "战败";

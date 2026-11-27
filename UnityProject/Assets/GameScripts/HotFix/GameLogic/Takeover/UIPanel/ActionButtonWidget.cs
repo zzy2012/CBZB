@@ -38,7 +38,7 @@ namespace GameLogic.Takeover
         {
             if (_button == null || _label == null)
                 throw new InvalidOperationException(
-                    "UIActionButton prefab requires a root Button and m_text_Label Text.");
+                    "ActionButtonWidget prefab requires a root Button and m_text_Label Text.");
             _defaultFontSize = _label.fontSize;
         }
 

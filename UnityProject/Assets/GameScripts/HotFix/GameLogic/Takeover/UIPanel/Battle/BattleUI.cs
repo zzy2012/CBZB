@@ -10,14 +10,14 @@ namespace GameLogic.Takeover
     public sealed class BattleUI : UIWindow, ITakeoverFontSource
     {
         /// <summary>当前战斗界面绑定的运行器。</summary>
-        private Runner _runner;
+        private BattleView _battleView;
         /// <summary>战斗界面的 HUD 组件。</summary>
         private BattleHudWidget _battleHud;
         /// <summary>界面加载并持有的字体资源。</summary>
         private Font _font;
 
         /// <summary>负责驱动当前战斗表现的运行器。</summary>
-        public Runner Runner => _runner;
+        public BattleView BattleView => _battleView;
         /// <summary>界面使用的字体。</summary>
         public Font Font => _font;
         /// <summary>用于放置部队标记的界面层。</summary>
@@ -26,36 +26,36 @@ namespace GameLogic.Takeover
         /// <summary>创建战斗窗口并初始化 HUD。</summary>
         protected override void OnCreate()
         {
-            _runner = UserData as Runner;
-            if (_runner == null)
-                throw new InvalidOperationException("BattleUI requires a Runner.");
+            _battleView = UserData as BattleView;
+            if (_battleView == null)
+                throw new InvalidOperationException("BattleUI requires a BattleView.");
 
             _battleHud = CreateWidget<BattleHudWidget>(
-                "m_rect_TakeoverRuntimeUI/m_item_BattleHud");
+                "m_rect_TakeoverRuntimeUI/BattleHudWidget");
             if (_battleHud == null)
                 throw new InvalidOperationException("BattleUI prefab is missing its battle HUD.");
 
-            _battleHud.BindRunner(_runner);
-            _runner.RegisterBattleUI(this);
+            _battleHud.BindBattleView(_battleView);
+            _battleView.RegisterBattleUI(this);
             LoadFontAsync().Forget();
         }
 
         /// <summary>刷新战斗窗口及其运行器绑定。</summary>
         protected override void OnRefresh()
         {
-            Runner runner = UserData as Runner;
-            if (runner == null) return;
-            if (_runner != null && _runner != runner)
-                _runner.UnregisterBattleUI(this);
-            _runner = runner;
-            _battleHud?.BindRunner(_runner);
-            _runner.RegisterBattleUI(this);
+            BattleView battleView = UserData as BattleView;
+            if (battleView == null) return;
+            if (_battleView != null && _battleView != battleView)
+                _battleView.UnregisterBattleUI(this);
+            _battleView = battleView;
+            _battleHud?.BindBattleView(_battleView);
+            _battleView.RegisterBattleUI(this);
         }
 
         /// <summary>销毁战斗窗口时释放字体资源。</summary>
         protected override void OnDestroy()
         {
-            _runner?.UnregisterBattleUI(this);
+            _battleView?.UnregisterBattleUI(this);
             UIResources.ReleaseFont(_font);
             _font = null;
         }

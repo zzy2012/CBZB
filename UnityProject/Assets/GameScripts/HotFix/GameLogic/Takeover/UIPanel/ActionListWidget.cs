@@ -94,7 +94,7 @@ namespace GameLogic.Takeover
                 for (int index = 0; index < parent.childCount; index++)
                 {
                     Transform slot = parent.GetChild(index);
-                    if (slot.name.StartsWith("ActionSlot", StringComparison.Ordinal))
+                    if (slot.name.StartsWith("ActionButtonWidgetSlot", StringComparison.Ordinal))
                         _buttons.Add(CreateWidget<ActionButtonWidget>(slot.gameObject, false));
                 }
             }

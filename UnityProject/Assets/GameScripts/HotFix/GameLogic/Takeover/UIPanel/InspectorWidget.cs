@@ -21,7 +21,7 @@ namespace GameLogic.Takeover
         /// <summary>详情面板当前生成的操作布局。</summary>
         private readonly List<TakeoverActionPlan> _plan = new List<TakeoverActionPlan>(8);
         /// <summary>详情面板查询和操作的战斗运行器。</summary>
-        private Runner _runner;
+        private BattleView _battleView;
         /// <summary>最近一次生成详情时使用的模拟实例。</summary>
         private BattleSimulation _lastSimulation;
         /// <summary>当前选中对象的标题文本组件。</summary>
@@ -43,17 +43,17 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>设置详情面板使用的战斗运行器。</summary>
-        public void SetRunner(Runner runner)
+        public void SetBattleView(BattleView battleView)
         {
-            _runner = runner;
+            _battleView = battleView;
             Refresh();
         }
 
         /// <summary>根据当前选中对象刷新详情和操作。</summary>
         public void Refresh()
         {
-            if (_runner == null) return;
-            BattleSimulation simulation = _runner.Simulation;
+            if (_battleView == null) return;
+            BattleSimulation simulation = _battleView.Simulation;
             if (_lastSimulation != simulation)
             {
                 _lastSimulation = simulation;
@@ -61,7 +61,7 @@ namespace GameLogic.Takeover
             }
 
             _plan.Clear();
-            if (simulation == null || _runner.LevelSelectOpen)
+            if (simulation == null || _battleView.LevelSelectOpen)
             {
                 gameObject.SetActive(false);
                 RefreshActionButtons(_plan, "none", stateTint: true);
@@ -83,18 +83,18 @@ namespace GameLogic.Takeover
             if (!Mathf.Approximately(rectTransform.sizeDelta.y, panelHeight))
                 rectTransform.sizeDelta = new Vector2(rectTransform.sizeDelta.x, panelHeight);
 
-            string targetKey = _runner.SelectedSquad != null
-                ? $"squad:{_runner.SelectedSquad.Id}"
-                : _runner.SelectedNode != null ? $"node:{_runner.SelectedNode.Id}" : "none";
+            string targetKey = _battleView.SelectedSquad != null
+                ? $"squad:{_battleView.SelectedSquad.Id}"
+                : _battleView.SelectedNode != null ? $"node:{_battleView.SelectedNode.Id}" : "none";
             RefreshActionButtons(_plan, targetKey, stateTint: true);
         }
 
         /// <summary>根据当前选中对象生成详情文本和操作计划。</summary>
         private bool BuildInspectorPlan()
         {
-            if (_runner.SelectedSquad != null)
+            if (_battleView.SelectedSquad != null)
             {
-                SquadEntity squad = _runner.SelectedSquad;
+                SquadEntity squad = _battleView.SelectedSquad;
                 _title.text = $"{squad.Def.CnName}  {squad.AliveSoldiers}/{squad.MaxSoldiers}";
                 _body.text =
                     $"HP {squad.Hp:F0}/{squad.HpPerSoldier * squad.MaxSoldiers:F0}\n" +
@@ -105,10 +105,10 @@ namespace GameLogic.Takeover
                 return true;
             }
 
-            MapNode node = _runner.SelectedNode;
+            MapNode node = _battleView.SelectedNode;
             if (node == null) return false;
 
-            if (node.Building != null && node.Building.Owner == _runner.HumanFaction &&
+            if (node.Building != null && node.Building.Owner == _battleView.HumanFaction &&
                 MapManager.IsKeyBuilding(node.Building))
             {
                 var building = node.Building;
@@ -116,15 +116,15 @@ namespace GameLogic.Takeover
                 _body.text =
                     $"HP {building.Hp}/{building.MaxHp}\n金币 +{building.GoldPerSec}/s   " +
                     $"法力 +{building.ManaPerSec}/s\n补给 +{building.Supply}";
-                List<GameConfig.takeover.Unit> units = _runner.UnitsAt(node);
+                List<GameConfig.takeover.Unit> units = _battleView.UnitsAt(node);
                 for (int i = 0; i < units.Count; i++)
                 {
                     GameConfig.takeover.Unit unit = units[i];
                     AddPlan($"Buy{unit.Id}", $"{unit.CnName}  {unit.Cost}金  补给{unit.Upkeep}",
                         new Vector2(0f, InspectorActionTopY - i * InspectorActionSpacing),
                         new Vector2(250f, 32f),
-                        () => _runner.Buy(unit, node),
-                        () => _runner.CanBuy(unit, node));
+                        () => _battleView.Buy(unit, node),
+                        () => _battleView.CanBuy(unit, node));
                 }
 
                 var buildingDef = Cfg.BuildingById(building.Kind);
@@ -134,9 +134,9 @@ namespace GameLogic.Takeover
                 AddPlan("Upgrade", building.Level >= 2 ? "已满级" : $"升级 {upgradeCost} 金",
                     new Vector2(0f, InspectorActionTopY - units.Count * InspectorActionSpacing),
                     new Vector2(250f, 32f),
-                    () => _runner.Upgrade(node),
-                    () => building.Level < 2 && _runner.Simulation != null &&
-                          _runner.Simulation.State.Human.Gold >= upgradeCost);
+                    () => _battleView.Upgrade(node),
+                    () => building.Level < 2 && _battleView.Simulation != null &&
+                          _battleView.Simulation.State.Human.Gold >= upgradeCost);
                 return true;
             }
 
@@ -153,8 +153,8 @@ namespace GameLogic.Takeover
             if (node.Kind == NodeKind.BuildSpot && node.Building == null)
             {
                 _title.text = $"空地 {node.Key}";
-                bool controlled = _runner.Simulation.State.Map.IsLocControlledBy(
-                    _runner.Simulation.State.Human, node);
+                bool controlled = _battleView.Simulation.State.Map.IsLocControlledBy(
+                    _battleView.Simulation.State.Human, node);
                 _body.text = controlled ? "在己方控制区段建造附属建筑" : "不在己方控制区";
                 if (!controlled) return true;
 
@@ -168,8 +168,8 @@ namespace GameLogic.Takeover
                     AddPlan($"Build{id}", $"{definition.CnName}  {definition.BuildCost}金  {effect}",
                         new Vector2(0f, InspectorActionTopY - i * InspectorActionSpacing),
                         new Vector2(250f, 32f),
-                        () => _runner.Build(node, id),
-                        () => _runner.CanBuild(node, id));
+                        () => _battleView.Build(node, id),
+                        () => _battleView.CanBuild(node, id));
                 }
                 return true;
             }

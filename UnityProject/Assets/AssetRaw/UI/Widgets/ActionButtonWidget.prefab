@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 2000000003}
   - component: {fileID: 2000000004}
   m_Layer: 5
-  m_Name: m_item_ActionButton
+  m_Name: ActionButtonWidget
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

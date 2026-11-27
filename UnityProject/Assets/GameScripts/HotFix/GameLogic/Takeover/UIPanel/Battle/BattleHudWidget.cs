@@ -22,7 +22,7 @@ namespace GameLogic.Takeover
         /// <summary>底部速度按钮的文本集合。</summary>
         private readonly List<Text> _bottomSpeedLabels = new List<Text>(3);
         /// <summary>驱动当前战斗的运行器。</summary>
-        private Runner _runner;
+        private BattleView _battleView;
         /// <summary>战斗对象详情面板。</summary>
         private InspectorWidget _inspector;
         /// <summary>玩家可用法术栏。</summary>
@@ -88,30 +88,30 @@ namespace GameLogic.Takeover
         /// <summary>注册 HUD 控件的按钮和操作事件。</summary>
         protected override void RegisterEvent()
         {
-            _pauseButton.onClick.AddListener(() => _runner?.TogglePause());
-            _restartButton.onClick.AddListener(() => _runner?.NewGame());
-            _levelsButton.onClick.AddListener(() => _runner?.ShowLevelSelect());
+            _pauseButton.onClick.AddListener(() => _battleView?.TogglePause());
+            _restartButton.onClick.AddListener(() => _battleView?.NewGame());
+            _levelsButton.onClick.AddListener(() => _battleView?.ShowLevelSelect());
             _settingsButton.onClick.AddListener(
                 () => TipUI.Show("设置面板还没做（音量 / 画质 / 退出）", 2.5f));
-            _aiButton.onClick.AddListener(() => _runner?.ToggleHumanAi());
+            _aiButton.onClick.AddListener(() => _battleView?.ToggleHumanAi());
 
             for (int i = 0; i < BottomSpeeds.Length; i++)
             {
                 float speed = BottomSpeeds[i];
-                _bottomSpeedButtons[i].onClick.AddListener(() => _runner?.SetSpeed(speed));
+                _bottomSpeedButtons[i].onClick.AddListener(() => _battleView?.SetSpeed(speed));
             }
         }
 
         /// <summary>初始化 HUD 控件并启动界面刷新。</summary>
         protected override void OnCreate()
         {
-            _inspector = CreateWidget<InspectorWidget>("m_item_Inspector");
-            _spellBar = CreateWidget<SpellBarWidget>("m_item_SpellBar");
-            _gmPanel = CreateWidget<GmPanelWidget>("m_item_GmPanel");
+            _inspector = CreateWidget<InspectorWidget>("InspectorWidget");
+            _spellBar = CreateWidget<SpellBarWidget>("SpellBarWidget");
+            _gmPanel = CreateWidget<GmPanelWidget>("GmPanelWidget");
             if (_inspector == null || _spellBar == null || _gmPanel == null)
                 throw new InvalidOperationException("Battle HUD prefab is missing a child widget.");
 
-            BindRunner((OwnerWindow as BattleUI)?.Runner);
+            BindBattleView((OwnerWindow as BattleUI)?.BattleView);
             _timerId = GameModule.Timer.AddTimer(OnUiTick, 0.1f, isLoop: true, isUnscaled: true);
         }
 
@@ -126,12 +126,12 @@ namespace GameLogic.Takeover
         }
 
         /// <summary>将战斗运行器绑定到 HUD。</summary>
-        public void BindRunner(Runner runner)
+        public void BindBattleView(BattleView battleView)
         {
-            _runner = runner;
-            _inspector?.SetRunner(runner);
-            _spellBar?.SetRunner(runner);
-            _gmPanel?.SetRunner(runner);
+            _battleView = battleView;
+            _inspector?.SetBattleView(battleView);
+            _spellBar?.SetBattleView(battleView);
+            _gmPanel?.SetBattleView(battleView);
             RefreshHud();
         }
 
@@ -147,13 +147,13 @@ namespace GameLogic.Takeover
         /// <summary>创建部队标记组件。</summary>
         public SquadBadgeWidget CreateSquadBadge()
         {
-            return AcquireBadge(_squadSlots, "SquadBadgeSlot");
+            return AcquireBadge(_squadSlots, "SquadBadgeWidgetSlot");
         }
 
         /// <summary>创建建筑标记组件。</summary>
         public BuildingBadgeWidget CreateBuildingBadge()
         {
-            return AcquireBadge(_buildingSlots, "BuildingBadgeSlot");
+            return AcquireBadge(_buildingSlots, "BuildingBadgeWidgetSlot");
         }
 
         /// <summary>获取指定类型的战场标记界面实例。</summary>
@@ -185,13 +185,13 @@ namespace GameLogic.Takeover
         /// <summary>同步资源、时间、战斗速度及按钮状态。</summary>
         private void RefreshHud()
         {
-            BattleSimulation simulation = _runner != null ? _runner.Simulation : null;
+            BattleSimulation simulation = _battleView != null ? _battleView.Simulation : null;
             if (simulation == null) return;
 
             var player = simulation.State.Human;
             _resources.text =
                 $"L{simulation.State.LevelAssetId}    " +
-                $"{(simulation.State.IsOver ? "结束" : _runner.Paused ? "暂停" : $"×{_runner.Speed:0}")}\n" +
+                $"{(simulation.State.IsOver ? "结束" : _battleView.Paused ? "暂停" : $"×{_battleView.Speed:0}")}\n" +
                 $"金币 {Mathf.FloorToInt(player.Gold)}   +{player.NetGoldIncome()}/s    " +
                 $"法力 {Mathf.FloorToInt(player.Mana)}/500\n" +
                 $"补给 {player.SupplyUsed}/{player.SupplyCap}   " +
@@ -199,10 +199,10 @@ namespace GameLogic.Takeover
                 $"敌城 {CountEnemyKeyBuildings(simulation)}";
             _clock.text = $"{FormatTime(simulation.State.Time)}  ·  三星 < {FormatTime(330f)}";
 
-            _gmPanel.RefreshSpeed(_runner.Speed);
+            _gmPanel.RefreshSpeed(_battleView.Speed);
             for (int i = 0; i < BottomSpeeds.Length; i++)
             {
-                bool active = Mathf.Approximately(_runner.Speed, BottomSpeeds[i]);
+                bool active = Mathf.Approximately(_battleView.Speed, BottomSpeeds[i]);
                 _bottomSpeedLabels[i].text = active
                     ? $"×{BottomSpeeds[i]:0}*"
                     : $"×{BottomSpeeds[i]:0}";
@@ -214,7 +214,7 @@ namespace GameLogic.Takeover
             _inspector.Refresh();
             _spellBar.Refresh();
 
-            bool ai = _runner.HumanAiControlled;
+            bool ai = _battleView.HumanAiControlled;
             if (_aiLabel != null) _aiLabel.text = ai ? "AI*" : "AI";
             Graphic aiGraphic = _aiButton != null ? _aiButton.targetGraphic : null;
             if (aiGraphic != null) aiGraphic.color = ai ? AiActiveColor : AiIdleColor;

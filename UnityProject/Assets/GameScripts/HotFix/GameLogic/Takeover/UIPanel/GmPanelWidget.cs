@@ -14,7 +14,7 @@ namespace GameLogic.Takeover
         /// <summary>调试速度按钮的文本组件集合。</summary>
         private readonly List<Text> _speedLabels = new List<Text>(7);
         /// <summary>调试面板控制的战斗运行器。</summary>
-        private Runner _runner;
+        private BattleView _battleView;
         /// <summary>展开或收起调试面板的按钮。</summary>
         private Button _toggle;
         /// <summary>发放金币的调试按钮。</summary>
@@ -56,29 +56,29 @@ namespace GameLogic.Takeover
         protected override void RegisterEvent()
         {
             _toggle.onClick.AddListener(() => SetGmExpanded(!_expanded));
-            _gold.onClick.AddListener(() => _runner?.GrantResources(1000, 0));
-            _mana.onClick.AddListener(() => _runner?.GrantResources(0, 500));
-            _win.onClick.AddListener(() => _runner?.GmEndBattle(true));
-            _lose.onClick.AddListener(() => _runner?.GmEndBattle(false));
+            _gold.onClick.AddListener(() => _battleView?.GrantResources(1000, 0));
+            _mana.onClick.AddListener(() => _battleView?.GrantResources(0, 500));
+            _win.onClick.AddListener(() => _battleView?.GmEndBattle(true));
+            _lose.onClick.AddListener(() => _battleView?.GmEndBattle(false));
             for (int i = 0; i < GmSpeeds.Length; i++)
             {
                 float speed = GmSpeeds[i];
                 Required<Button>($"m_rect_GmContent/m_btn_GmSpeed{speed:0}")
-                    .onClick.AddListener(() => _runner?.SetSpeed(speed));
+                    .onClick.AddListener(() => _battleView?.SetSpeed(speed));
             }
         }
 
         /// <summary>初始化 GM 面板及其调试控件。</summary>
         protected override void OnCreate()
         {
-            SetRunner((OwnerWindow as BattleUI)?.Runner);
+            SetBattleView((OwnerWindow as BattleUI)?.BattleView);
             SetGmExpanded(false);
         }
 
         /// <summary>设置调试面板使用的战斗运行器。</summary>
-        public void SetRunner(Runner runner)
+        public void SetBattleView(BattleView battleView)
         {
-            _runner = runner;
+            _battleView = battleView;
         }
 
         /// <summary>设置调试面板的展开状态。</summary>
